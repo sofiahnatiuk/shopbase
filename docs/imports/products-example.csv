@@ -1,0 +1,4 @@
+sku,name,description,price,category,is_active,on_hand
+TEA-SENCHA,Sencha,"Japanese green tea, steamed",12.50,tea,yes,40
+TEA-EARL,Earl Grey,Black tea with bergamot,8.75,tea,yes,25
+TEA-EARL,,,9.25,,,

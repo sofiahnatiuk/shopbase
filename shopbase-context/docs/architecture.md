@@ -34,7 +34,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | coupons, pricing, placing, cancel, expiry |
 | `payments` | `Payment` records, `PaymentService`, gateway selection | done |
 | `shipping` | Delivery info snapshot, shipment status | done |
-| `imports` | CSV/JSON product import with row-level validation and error report | planned |
+| `imports` | CSV/JSON product import with row-level validation and error report | done |
 | `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
 
 ## 3. Dependency rules (no cycles)
@@ -188,8 +188,19 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   Permissions `orders.fulfil_order` and `orders.cancel_paid_order`; the order admin stays read-only
   otherwise. Every order cancellation also cancels the shipment.
 
-**imports** *(planned)*
-- `ImportJob`: type, file name, status, counters, JSON error report, created_by.
+**imports** *(done, D29)*
+- `ImportJob` *(done)*: file (storage, random name), original name, format (CSV / JSON Lines), dry run,
+  status PENDING / RUNNING / DONE / FAILED, counters (rows read, products created / updated / unchanged,
+  rows failed), errors (JSON, at most 1000), file error, started by, uploaded / started / finished times.
+  Permission `imports.run_import`.
+- Readers (`readers.py`): generators yielding `RawRow(line, data, problem)`; CSV with comma or semicolon
+  and Excel BOM; JSON Lines with `parse_float=Decimal`. Whole-file problems raise `ImportFileError`.
+- `ProductRow` (Pydantic) -> `catalog.services.upsert_product` (by SKU; empty cells leave fields
+  unchanged; category by slug, never created) and `inventory.services.set_on_hand` (ADJUSTMENT of the
+  difference, note "import #N"). Each row in its own savepoint; a dry run is one transaction rolled back
+  at the end.
+- Entry points: admin upload (runs immediately, 5 MB / 20,000 rows, `IMPORT_MAX_*` settings) and the
+  `import_products <file> [--dry-run] [--user email]` command (no limit). Error report downloadable as CSV.
 
 ## 5. Workflows
 
@@ -265,7 +276,7 @@ stock, rendered on staff-only pages.
 7. Payments: done
 7. Payments
 8. Shipping and admin: done
-9. Imports
+9. Imports: done
 10. Reports
 11. Docs and polish
 

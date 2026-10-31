@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.shipping",
     "apps.payments",
+    "apps.imports",
 ]
 
 MIDDLEWARE = [
@@ -142,6 +143,11 @@ INVENTORY_RESERVATION_MINUTES = 30
 # Most units of one product a cart line may hold. Stops typing mistakes such as 1000 for 10.
 # Also a database CHECK constraint, so changing it needs a new migration.
 CART_MAX_QUANTITY = 99
+
+# Product imports uploaded in the admin run straight away, so they are kept small. Bigger files
+# go through the import_products management command, which has no row limit.
+IMPORT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+IMPORT_MAX_ROWS = 20_000
 
 # Payment gateways the shop offers (code -> class path and constructor options), built by
 # infrastructure.payments.factory.get_gateway(). Only test gateways: no real provider is ever

@@ -103,6 +103,25 @@ Stock consistency check (exits with an error if stock and its ledger disagree):
 Cancel unpaid orders whose reservation ran out (schedule every few minutes in production):
 `docker compose run --rm web python manage.py release_expired_reservations`
 
+## Product imports
+
+Staff with the `imports.run_import` permission upload a file in the admin under **Imports →
+Product imports → Add**. It runs straight away (up to 5 MB / 20,000 rows) and the job page shows
+the counts and every failed row, which can be downloaded as a CSV to fix the original file. Bigger
+files go through the command (the job appears in the admin as well):
+
+```bash
+docker compose run --rm web python manage.py import_products path/to/products.csv --dry-run
+```
+
+Formats: CSV (comma or semicolon, UTF-8, Excel's byte-order mark is fine) or JSON Lines (one object
+per line). Columns: `sku` (required), `name`, `description`, `price` (dot decimal, e.g. `12.50`),
+`category` (an existing category's slug), `is_active` (`yes/no`, `true/false`, `1/0`), `on_hand`
+(the counted stock level). A new SKU needs name, price and category; for an existing SKU, empty
+cells leave the field unchanged. Each row succeeds or fails on its own; a dry run reports exactly
+what a real run would, and saves nothing. Examples: `docs/imports/products-example.csv` and
+`docs/imports/products-example.jsonl` (they expect a category with the slug `tea`).
+
 ## Configuration
 
 All environment-specific values are read and validated by `config/settings/env.py`

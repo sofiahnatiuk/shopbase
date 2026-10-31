@@ -118,6 +118,30 @@ def adjust_stock(product: Product, delta: int, *, actor=None, note: str = "") ->
 
 
 @transaction.atomic
+def set_on_hand(product: Product, target: int, *, actor=None, note: str = "") -> int:
+    """Make the units on hand equal a counted number (stocktake, product import).
+
+    Recorded as an ADJUSTMENT of the difference, worked out under the row lock so a checkout
+    running at the same moment cannot make it wrong. Returns the difference (0 = no change,
+    nothing recorded). Cannot go below the reserved units.
+    """
+    if target < 0:
+        raise ValueError("target must not be negative")
+    StockItem.objects.get_or_create(product=product)
+    item = _lock_stock([product.pk])[product.pk]
+    delta = target - item.on_hand
+    if delta == 0:
+        return 0
+    if target < item.reserved:
+        raise StockAdjustmentError(
+            f"{item.reserved} units are reserved for open orders; on hand cannot be {target}."
+        )
+    _record(item, Kind.ADJUSTMENT, on_hand=delta, note=note, actor=actor)
+    logger.info("Stock set: product id=%s on hand=%s (%+d)", product.pk, target, delta)
+    return delta
+
+
+@transaction.atomic
 def return_sold_units(lines: Mapping[int, int], *, reference: str, actor=None) -> None:
     """Put sold units back on hand: ``lines`` maps product id -> quantity.
 

@@ -37,3 +37,17 @@ class ProductQuery(BaseModel):
         ):
             raise ValueError("min_price must not be greater than max_price")
         return self
+
+
+class ProductUpsertCommand(BaseModel):
+    """Create or update the product with this SKU. ``None`` means "leave unchanged" for an
+    existing product; a new product needs name, price and category."""
+
+    model_config = ConfigDict(frozen=True, str_strip_whitespace=True)
+
+    sku: str = Field(min_length=1, max_length=64)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    price: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    category_slug: str | None = Field(default=None, min_length=1, max_length=170)
+    is_active: bool | None = None
