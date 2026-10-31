@@ -29,7 +29,7 @@ class ProductListView(View):
 class ProductDetailView(View):
     def get(self, request, slug):
         product = get_object_or_404(
-            Product.objects.select_related("category").prefetch_related("images"),
+            Product.objects.select_related("category", "stock").prefetch_related("images"),
             slug=slug,
             is_active=True,
         )

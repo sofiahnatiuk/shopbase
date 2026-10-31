@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n money static %}
+{% load i18n money static stock %}
 
 {% block title %}{% translate "Products" %} · ShopBase{% endblock %}
 
@@ -46,6 +46,7 @@
                     <a class="product-card__name" href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a>
                     <span class="product-card__meta">{{ product.category.name }}</span>
                     <span class="price">{{ product.price|money }}</span>
+                    {% stock_badge product %}
                   </div>
                 </article>
               </li>

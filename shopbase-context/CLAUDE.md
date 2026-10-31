@@ -52,9 +52,10 @@ payments, shipping: leaf services, do not import orders code (FK to orders by st
 orders: orchestrates checkout (inventory + payments + shipping + cart)
 reports: reads DB only via SQLAlchemy, imports no other app's code
 imports: calls catalog/inventory services
+exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D22)
+## 5. Confirmed decisions (D1-D24)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -66,7 +67,7 @@ imports: calls catalog/inventory services
 - D8 Reservations are decoupled from orders via `Order.reservation_token` (UUID). `inventory` never imports `orders`.
 - D9 Cart requires login (no guest cart).
 - D10 Admin = customized Django admin + custom staff-only report views.
-- D11 Declined payment keeps the reservation; customer may retry until expiry. A management command `release_expired_reservations` cancels unpaid orders and releases stock.
+- D11 Declined payment keeps the reservation; customer may retry until expiry. A management command `release_expired_reservations` cancels unpaid orders and releases stock. Clarified 2026-10-31 (per D8): the command belongs to the orders step; it calls `inventory.services.expire_reservations()` (returns the units and the expired tokens) and cancels the orders with those tokens.
 - D12 Product search: PostgreSQL full-text search (`simple` config). Revised 2026-10-31 (per D19): the search document is a generated column (`GeneratedField` of `SearchVector`, name/SKU weight A, description weight B) with a native `GinIndex`, both in a normal Django migration; no raw SQL or trigger is needed.
 - D13 Docs: MkDocs Material + mkdocstrings. Optional small read-only API with Django Ninja later, only after core features are done.
 - D14 Dependencies: `requirements/*.in` compiled with pip-tools (or `uv pip compile`) to pinned, hashed `.txt`.
@@ -78,6 +79,8 @@ imports: calls catalog/inventory services
 - D20 Exceptions: base class `ShopBaseError` in `apps/common/exceptions.py`; each app keeps its specific errors in its own `exceptions.py`.
 - D21 Slugs keep Cyrillic letters (`slugify(..., allow_unicode=True)`), are generated server-side from the name when empty (fallback: SKU; `-2`, `-3` on collision) and never change on rename. URL patterns use `<str:slug>` because `<slug:...>` is ASCII-only.
 - D22 Storefront CSS (checklist 7-9) is its own step after product images; until then templates are plain HTML.
+- D23 Time-dependent services take a `clock` argument (`apps/common/clock.py`, default `system_clock`); tests use `tests/fakes/clock.FakeClock`.
+- D24 The stock ledger (`StockMovement`) is append-only, enforced by a PostgreSQL trigger in a reversible `RunSQL` migration. Every stock change goes through `apps/inventory/services.py`; `check_stock_ledger` verifies stock against ledger and reservations.
 
 ## 6. Core workflows (summary)
 
@@ -130,7 +133,8 @@ Step 3.2b Accounts part 2b (`Address` with encrypted street lines, one default p
 Step 3.3a Catalog part a (`Category` tree with recursive-CTE selectors, `Product` with generated full-text `search_vector` + GIN index, `search_products()` with filters/sort, `/products/` list and detail pages, admin with no delete, `apps/common/money.py` + `money` filter): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (catalog also reversed and re-applied), `pytest` (301 passed), `ruff check`, `ruff format --check` all pass.
 Step 3.3b Catalog part b (Pillow, `infrastructure/storage/images.py` upload checks + WebP re-encoding + EXIF stripping, `ProductImage` with one main image per product, file deletion after commit, image prefetch in listings, `SingleFlagInlineFormSet` which also fixed a 500 error in the 3.2b address admin inline): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (0002 also reversed and re-applied), `pytest` (335 passed), `ruff check`, `ruff format --check`, `docker build --target prod` all pass. Open: production does not serve `/media/` yet (needs the reverse proxy; deployment step).
 Step 3.3c Storefront styling (D22: plain CSS in `static/css/main.css` with design tokens, `docs/layout.md`, overflow rules, skip link, `/` redirects to the product list; dev Dockerfile now creates `/app/media` owned by `app`): DONE. Verified 2026-10-31: `pytest` (341 passed), `ruff check`, `ruff format --check`, `makemigrations --check`, `docker build --target prod`, plus a visual check at 375 px and 1280 px in the in-app browser. Follow-up done the same day: category/price/sort filters collapse into a `<details>` panel on phones (open on wide screens via `static/js/filters.js`, and whenever a filter in it is in use); 347 tests pass.
-Step 3.4 Inventory (`StockItem`, `StockMovement`, `Reservation`; D7 locking, D8 reservation token): NEXT. Design to be agreed before coding.
+Step 3.4 Inventory (`StockItem`, append-only `StockMovement` ledger with trigger, `Reservation` by token, locked services incl. expiry with `Clock`, `check_stock_ledger` command, read-only history admin, storefront stock badges): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (inventory reversed to zero and re-applied), `pytest` (398 passed, incl. real-concurrency tests checked to fail without `select_for_update`), `ruff check`, `ruff format --check`, `docker build --target prod` all pass.
+Step 3.5 Cart (D9 login required; cart-vs-stock check with `available_quantities`): NEXT. Design to be agreed before coding.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

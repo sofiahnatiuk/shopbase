@@ -26,10 +26,10 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 
 | App | Responsibility | Status |
 |---|---|---|
-| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware` |
+| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware`, `Clock` |
 | `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile, addresses |
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | categories, products, search, storefront |
-| `inventory` | Stock quantities, reservations, stock-movement ledger | planned |
+| `inventory` | Stock quantities, reservations, stock-movement ledger | done |
 | `cart` | Cart and cart items, availability validation | planned |
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | planned |
 | `payments` | `Payment` records, `PaymentService`, gateway selection | planned |
@@ -95,10 +95,27 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   `max_price`, `sort`; 24 per page) and `/products/<slug>/` with breadcrumbs. Filters go through
   `ProductFilterForm` -> `ProductQuery` (Pydantic) -> `search_products()` (D17).
 
-**inventory** *(planned)*
-- `StockItem`: 1:1 Product; `on_hand`, `reserved`. CHECK `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand`.
-- `StockMovement`: append-only ledger (delta, reason, reference, actor, created_at).
-- `Reservation`: `token` UUID, product, quantity, status ACTIVE / COMMITTED / RELEASED / EXPIRED, `expires_at`.
+**inventory** *(done)*
+- `StockItem` *(done)*: 1:1 Product (`related_name="stock"`, `PROTECT`); `on_hand`, `reserved`; available =
+  `on_hand - reserved`. CHECK `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand`. Created on the first
+  stock receipt; a product without one has 0 available.
+- `StockMovement` *(done)*: append-only ledger: kind (RESTOCK, ADJUSTMENT, RESERVE, RELEASE, EXPIRE, SALE),
+  `on_hand_delta`, `reserved_delta` (a reservation moves only `reserved`, a sale both), reference
+  (reservation token), note, actor (`PROTECT`), created_at. CHECK: at least one delta is non-zero. A
+  PostgreSQL trigger (raw SQL migration `0002`) rejects UPDATE and DELETE.
+- `Reservation` *(done)*: `token` UUID shared by all lines of one checkout, product, quantity (> 0), status
+  ACTIVE / COMMITTED / RELEASED / EXPIRED, created_at, `expires_at`. Unique (token, product); partial index
+  on `expires_at` for active rows.
+- Services (`services.py`): `receive_stock`, `adjust_stock`, `reserve` (all or nothing;
+  `InsufficientStockError` lists every short product), `commit_reservation` (idempotent; an active
+  reservation past its time can still be committed until the expiry job has run), `release_reservation`
+  (idempotent), `expire_reservations(clock)` (returns the expired tokens). Each locks `StockItem` rows in
+  product-id order, then reservation rows, and writes one ledger row per change.
+- `selectors.py`: `available_quantities()` (one query); `stock_mismatches()` (raw SQL `GROUP BY`/`HAVING`)
+  behind the `check_stock_ledger` management command.
+- Storefront: `{% stock_badge %}` (inventory template tag) shows "Out of stock", and on the product page
+  "In stock" / "Only N left" (at most 5). Catalog joins `stock` by relation name; it never imports
+  inventory code.
 
 **cart** *(planned)*
 - `Cart`: user FK, one active cart per user (cart requires login, D9).
@@ -137,7 +154,9 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
      movement), Order PAID, cart cleared.
    - Decline: Payment DECLINED, order stays PENDING_PAYMENT with its reservation; the customer may retry
      until expiry (D11).
-   - Expiry: management command `release_expired_reservations` cancels unpaid orders and releases stock.
+   - Expiry: management command `release_expired_reservations` (orders step) calls
+     `inventory.services.expire_reservations()`, which returns the units and the expired tokens, then
+     cancels the orders with those tokens. Each app changes only its own data (D8, D11).
 
 `payments` never changes order status: it returns a `PaymentResult` and `orders` decides. Order status
 changes go through an explicit transition table (`InvalidStatusTransition`) and are recorded in
@@ -158,7 +177,8 @@ stock, rendered on staff-only pages.
 - **Schema (D5, D19):** Django migrations own the whole schema. Use native constraints and indexes when
   Django can express the rule; use reversible `RunSQL` only for what it cannot. SQLAlchemy never creates tables.
 - **Concurrency (D7):** pessimistic row locks in a fixed order plus CHECK constraints as a backstop.
-- **Time:** `USE_TZ=True`, UTC storage; a `Clock` abstraction so tests can control "now" *(planned)*.
+- **Time:** `USE_TZ=True`, UTC storage; `apps/common/clock.py` `Clock` is injected into services that
+  depend on "now" (reservation expiry); tests pass `tests/fakes/clock.FakeClock`.
   `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone for display. It
   reads the name from the session, so it costs no query per request; `accounts` writes the session value
   at login (`user_logged_in` receiver) and when the profile is saved. A profile change made in the admin
@@ -180,7 +200,7 @@ stock, rendered on staff-only pages.
 3. Catalog part a (categories, products, search, storefront): done
    Catalog part b (storage and product images): done
    Storefront styling (CSS, checklist items 7-9): done; layout rules in `docs/layout.md`
-4. Inventory
+4. Inventory: done
 5. Cart
 6. Pricing, orders and checkout
 7. Payments

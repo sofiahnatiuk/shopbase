@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.common",
     "apps.accounts",
     "apps.catalog",
+    "apps.inventory",
 ]
 
 MIDDLEWARE = [
@@ -126,6 +127,10 @@ SHOP_SHIPPING_COUNTRIES = [
     ("UA", _("Ukraine")),
     ("PL", _("Poland")),
 ]
+
+# How long a checkout may hold stock while waiting for payment. A declined payment can be
+# retried within this time (decision D11); afterwards the units go back on sale.
+INVENTORY_RESERVATION_MINUTES = 30
 
 # Static and media files
 

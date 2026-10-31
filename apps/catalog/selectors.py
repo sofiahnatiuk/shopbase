@@ -63,7 +63,12 @@ def search_products(query: ProductQuery) -> QuerySet[Product]:
     not grow with the number of products shown.
     """
     products = (
-        Product.objects.filter(is_active=True).select_related("category").prefetch_related("images")
+        Product.objects.filter(is_active=True)
+        # "stock" is the inventory app's one-to-one relation, joined by name so pages can
+        # show availability without a query per product. Catalog code never imports
+        # inventory; this relation name is its only knowledge of it.
+        .select_related("category", "stock")
+        .prefetch_related("images")
     )
 
     if query.category_id is not None:

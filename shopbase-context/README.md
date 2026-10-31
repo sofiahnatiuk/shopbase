@@ -19,7 +19,8 @@ shown in each customer's own timezone. The catalog has a category tree and produ
 images, full-text search (PostgreSQL), filters by category and price, sorting and pagination.
 Uploaded images are checked, stripped of metadata and stored as WebP. The storefront is styled
 with plain CSS (`static/css/main.css`, layout rules in `docs/layout.md`); `/` redirects to the
-product list. The
+product list. Inventory tracks stock with a movement ledger, holds stock for checkouts with
+reservations that expire after 30 minutes, and shows stock status on the product pages. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |
@@ -85,6 +86,9 @@ pytest
 
 Inside Docker: `docker compose run --rm web pytest`.
 Lint and format check: `ruff check . && ruff format --check .`
+
+Stock consistency check (exits with an error if stock and its ledger disagree):
+`docker compose run --rm web python manage.py check_stock_ledger`
 
 ## Configuration
 

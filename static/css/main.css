@@ -593,6 +593,24 @@ button:hover,
   justify-content: center;
 }
 
+/* Stock status. The words carry the meaning; colour only supports them. */
+.stock {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.stock--in {
+  color: var(--color-success);
+}
+
+.stock--low {
+  color: var(--color-warning);
+}
+
+.stock--out {
+  color: var(--color-error);
+}
+
 /* 5. Utilities --------------------------------------------------------------- */
 
 .muted {
