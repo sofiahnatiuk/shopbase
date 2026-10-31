@@ -25,7 +25,8 @@
         {# Stored in UTC; shown in the timezone TimezoneMiddleware activated. #}
         <dd>{{ user.date_joined|date:"DATETIME_FORMAT" }} ({% get_current_timezone as current_tz %}{{ current_tz }})</dd>
       </dl>
-      <p><a href="{% url 'accounts:profile' %}">{% translate "Edit profile" %}</a></p>
+      <p class="cluster"><a href="{% url 'accounts:profile' %}">{% translate "Edit profile" %}</a>
+        <a href="{% url 'orders:list' %}">{% translate "My orders" %}</a></p>
     </section>
 
     <section class="stack stack--tight">

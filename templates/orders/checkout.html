@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block title %}{% translate "Checkout" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <div class="stack">
+    <h1>{% translate "Checkout" %}</h1>
+
+    <div class="checkout">
+      <section class="card stack stack--tight" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">{% translate "Your order" %}</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{% translate "Product" %}</th>
+                <th scope="col" class="numeric">{% translate "Quantity" %}</th>
+                <th scope="col" class="numeric">{% translate "Total" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for line in cart.lines %}
+                <tr>
+                  <th scope="row">{{ line.product.name }}</th>
+                  <td class="numeric">{{ line.quantity }}</td>
+                  <td class="numeric">{{ line.line_total|money }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <dl class="details">
+          <dt>{% translate "Subtotal" %}</dt>
+          <dd class="numeric">{{ price.subtotal|money }}</dd>
+          {% if price.discount %}
+            <dt>{% blocktranslate with code=price.coupon_code %}Coupon {{ code }}{% endblocktranslate %}</dt>
+            <dd class="numeric">−{{ price.discount|money }}</dd>
+          {% endif %}
+          <dt><strong>{% translate "Total" %}</strong></dt>
+          <dd class="numeric price">{{ price.total|money }}</dd>
+        </dl>
+      </section>
+
+      <form method="post" class="form card" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.checkout_key }}
+        {% if form.fields.address.queryset.exists %}
+          {{ form.address.as_field_group }}
+        {% else %}
+          <p>{% translate "You have no delivery address yet." %}
+            <a href="{% url 'accounts:address_add' %}">{% translate "Add an address" %}</a></p>
+        {% endif %}
+        <div class="stack stack--tight">
+          {{ form.coupon_code.as_field_group }}
+          <div><button type="submit" name="check_coupon" value="1" class="button--secondary">{% translate "Apply coupon" %}</button></div>
+        </div>
+        <p class="muted">{% blocktranslate %}Placing the order reserves your items for a short time while you pay.{% endblocktranslate %}</p>
+        <div><button type="submit" name="place_order" value="1">{% translate "Place order" %}</button></div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

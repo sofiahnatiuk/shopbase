@@ -72,8 +72,11 @@
       </div>
 
       <div class="cluster">
-        {# Checkout arrives with the orders step. #}
-        <button type="button" disabled>{% translate "Checkout (coming soon)" %}</button>
+        {% if cart.can_checkout %}
+          <a class="button" href="{% url 'orders:checkout' %}">{% translate "Checkout" %}</a>
+        {% else %}
+          <button type="button" disabled>{% translate "Checkout" %}</button>
+        {% endif %}
         <a href="{% url 'catalog:product_list' %}">{% translate "Continue shopping" %}</a>
       </div>
       {% if not cart.can_checkout %}

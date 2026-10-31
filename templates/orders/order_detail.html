@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block title %}{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %} · ShopBase{% endblock %}
+
+{% block content %}
+  <div class="stack">
+    <div class="cluster">
+      <h1>{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %}</h1>
+      <span class="status status--{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+
+    {% if order.status == "pending_payment" %}
+      <p class="message message--warning">{% translate "Payment is not available yet: it is added in the next development step. Your items stay reserved for a limited time." %}</p>
+    {% endif %}
+
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Product" %}</th>
+            <th scope="col">{% translate "SKU" %}</th>
+            <th scope="col" class="numeric">{% translate "Price" %}</th>
+            <th scope="col" class="numeric">{% translate "Quantity" %}</th>
+            <th scope="col" class="numeric">{% translate "Total" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <th scope="row">{{ item.product_name }}</th>
+              <td class="nowrap">{{ item.sku }}</td>
+              <td class="numeric">{{ item.unit_price|money }}</td>
+              <td class="numeric">{{ item.quantity }}</td>
+              <td class="numeric">{{ item.line_total|money }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">{% translate "Subtotal" %}</th><td></td><td></td><td></td><td class="numeric">{{ order.subtotal|money }}</td></tr>
+          {% if order.discount_total %}
+            <tr><th scope="row">{% blocktranslate with code=order.coupon_code %}Coupon {{ code }}{% endblocktranslate %}</th><td></td><td></td><td></td><td class="numeric">−{{ order.discount_total|money }}</td></tr>
+          {% endif %}
+          <tr><th scope="row">{% translate "Total" %}</th><td></td><td></td><td></td><td class="numeric price">{{ order.total|money }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="address-grid">
+      <section class="card stack stack--tight">
+        <h2>{% translate "Delivery address" %}</h2>
+        {% include "accounts/_address.html" with address=order.shipment %}
+      </section>
+
+      <section class="card stack stack--tight">
+        <h2>{% translate "History" %}</h2>
+        <ol class="timeline">
+          {% for step in timeline %}
+            <li>
+              <strong>{{ step.label }}</strong>
+              <span class="muted">{{ step.at|date:"DATETIME_FORMAT" }}{% if step.previous_at %} · {% if step.after.total_seconds < 60 %}{% translate "less than a minute later" %}{% else %}{% blocktranslate with duration=step.previous_at|timesince:step.at %}{{ duration }} later{% endblocktranslate %}{% endif %}{% endif %}</span>
+              {% if step.reason %}<span>{{ step.reason }}</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+
+    <div class="cluster">
+      {% if can_cancel %}
+        <form method="post" action="{% url 'orders:cancel' order.number %}">
+          {% csrf_token %}
+          <button type="submit" class="button--secondary">{% translate "Cancel order" %}</button>
+        </form>
+      {% endif %}
+      <a href="{% url 'orders:list' %}">{% translate "All my orders" %}</a>
+    </div>
+  </div>
+{% endblock %}

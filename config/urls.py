@@ -11,6 +11,8 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("products/", include("apps.catalog.urls")),
     path("cart/", include("apps.cart.urls")),
+    # /checkout/ and /orders/...
+    path("", include("apps.orders.urls")),
     path("", include("apps.common.urls")),
     # No separate landing page yet: the product list is the home page.
     path("", RedirectView.as_view(pattern_name="catalog:product_list"), name="home"),

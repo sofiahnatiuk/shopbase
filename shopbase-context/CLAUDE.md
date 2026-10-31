@@ -55,7 +55,7 @@ imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D25)
+## 5. Confirmed decisions (D1-D26)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -82,6 +82,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D23 Time-dependent services take a `clock` argument (`apps/common/clock.py`, default `system_clock`); tests use `tests/fakes/clock.FakeClock`.
 - D24 The stock ledger (`StockMovement`) is append-only, enforced by a PostgreSQL trigger in a reversible `RunSQL` migration. Every stock change goes through `apps/inventory/services.py`; `check_stock_ledger` verifies stock against ledger and reservations.
 - D25 One cart per customer (`OneToOneField`), emptied after checkout; no cart history (orders snapshot their lines). `CartItem.price_when_added` is informational only: the current price is always charged. Cart changes lock the cart row.
+- D26 Step 3.6 design (agreed 2026-10-31): split into 3.6a pricing and coupons and 3.6b orders and placing an order; payments stay in 3.7, so after 3.6b orders wait for payment. A minimal `shipping` app is created in 3.6b for the `Shipment` address snapshot (street lines encrypted, D18; status PENDING), full shipping workflow later. Order numbers are random (`secrets`, e.g. `SB-7K3M-9Q2X`), not sequential. A hidden `checkout_key` (unique on `Order`) makes a double submit return the existing order. Coupons: percent or fixed, active flag, validity window, optional minimum subtotal, case-insensitive codes; no usage limits for now. Order statuses for now PENDING_PAYMENT, PAID, CANCELLED in an explicit transition table (`change_status()`, `InvalidStatusTransition`, `OrderStatusHistory`); the cart is kept until payment succeeds.
 
 ## 6. Core workflows (summary)
 
@@ -136,7 +137,9 @@ Step 3.3b Catalog part b (Pillow, `infrastructure/storage/images.py` upload chec
 Step 3.3c Storefront styling (D22: plain CSS in `static/css/main.css` with design tokens, `docs/layout.md`, overflow rules, skip link, `/` redirects to the product list; dev Dockerfile now creates `/app/media` owned by `app`): DONE. Verified 2026-10-31: `pytest` (341 passed), `ruff check`, `ruff format --check`, `makemigrations --check`, `docker build --target prod`, plus a visual check at 375 px and 1280 px in the in-app browser. Follow-up done the same day: category/price/sort filters collapse into a `<details>` panel on phones (open on wide screens via `static/js/filters.js`, and whenever a filter in it is in use); 347 tests pass.
 Step 3.4 Inventory (`StockItem`, append-only `StockMovement` ledger with trigger, `Reservation` by token, locked services incl. expiry with `Clock`, `check_stock_ledger` command, read-only history admin, storefront stock badges): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (inventory reversed to zero and re-applied), `pytest` (398 passed, incl. real-concurrency tests checked to fail without `select_for_update`), `ruff check`, `ruff format --check`, `docker build --target prod` all pass.
 Step 3.5 Cart (one cart per customer, locked cart services with stock and 99-unit checks, `get_cart_summary` with problem flags and Decimal totals, `/cart/` table with sticky column, add-to-cart tag on product pages, header count): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (cart reversed and re-applied), `pytest` (439 passed, incl. a concurrency test checked to fail without the cart lock), `ruff check`, `ruff format --check`, `docker build --target prod`, browser check at 375 px and 1280 px.
-Step 3.6 Pricing, orders and checkout (discount strategies, order status machine, three-phase checkout, `release_expired_reservations`): NEXT. Design to be agreed before coding; likely split into parts.
+Step 3.6a Pricing and coupons (`Coupon` with case-insensitive unique code and CHECKs, `apps/orders/pricing.py` discount strategies + factory, `quote()` with refusal reasons, coupon admin): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (orders reversed and re-applied), `pytest` (471 passed), `ruff check`, `ruff format --check`, `docker build --target prod`.
+Step 3.6b Orders and placing an order (`Order`/`OrderItem` copies with arithmetic CHECKs, `OrderStatusHistory`, transition table, `place_order` with checkout key, cancel, `release_expired_reservations`, minimal `shipping` app, checkout and order pages, read-only order admin): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (orders/shipping reversed and re-applied), `pytest` (513 passed, incl. a two-customer last-unit checkout race), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check at 375 px and 1280 px (6 issues found and fixed, see the checklist log).
+Step 3.7 Payments (Payment model, mock gateways with Strategy + `get_gateway()` factory, idempotency key, phases 2 and 3 of checkout: pay, commit reservation, mark paid, clear cart; decline keeps the reservation for retry, D11): NEXT. Design to be agreed before coding.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

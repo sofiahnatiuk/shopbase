@@ -21,7 +21,8 @@ Uploaded images are checked, stripped of metadata and stored as WebP. The storef
 with plain CSS (`static/css/main.css`, layout rules in `docs/layout.md`); `/` redirects to the
 product list. Inventory tracks stock with a movement ledger, holds stock for checkouts with
 reservations that expire after 30 minutes, and shows stock status on the product pages. Logged-in customers have a cart (stock is
-checked when adding; checkout comes with the orders step). The
+checked when adding) and can place orders with coupons; placing an order reserves the stock for
+30 minutes while payment (Step 3.7) is pending. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |
@@ -35,6 +36,8 @@ remaining shop features are added one at a time.
 | `/products/` | Product list: search (`q`), `category`, `min_price`, `max_price`, `sort`, `page` |
 | `/products/<slug>/` | Product page (add to cart when logged in) |
 | `/cart/` | The customer's cart: change quantities, remove products (login required) |
+| `/checkout/` | Choose an address, apply a coupon, place the order (stock is reserved; payment comes in Step 3.7) |
+| `/orders/`, `/orders/<number>/` | The customer's orders, with status history and cancel while unpaid |
 | `/health/` | Health check |
 | `/admin/` | Django admin |
 
@@ -91,6 +94,9 @@ Lint and format check: `ruff check . && ruff format --check .`
 
 Stock consistency check (exits with an error if stock and its ledger disagree):
 `docker compose run --rm web python manage.py check_stock_ledger`
+
+Cancel unpaid orders whose reservation ran out (schedule every few minutes in production):
+`docker compose run --rm web python manage.py release_expired_reservations`
 
 ## Configuration
 

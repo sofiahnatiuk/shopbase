@@ -1,0 +1,170 @@
+"""Placing and cancelling orders. Payment (phases 2 and 3 of checkout) comes in Step 3.7.
+
+Lock order, to avoid deadlocks: cart row (placing only) -> order row -> stock rows ->
+reservation rows. Inventory takes the last two itself, always in product-id order.
+"""
+
+import logging
+import secrets
+import uuid
+
+from django.conf import settings
+from django.db import transaction
+
+from apps.cart.selectors import get_cart_summary
+from apps.cart.services import lock_cart
+from apps.common.clock import Clock, system_clock
+from apps.inventory.models import Reservation
+from apps.inventory.services import expire_reservations, release_reservation, reserve
+from apps.shipping.services import DeliveryAddress, create_shipment
+
+from .exceptions import (
+    AddressNotFoundError,
+    CartNotReadyError,
+    CheckoutError,
+    CouponNotUsableError,
+    EmptyCartError,
+    OrderNotCancellableError,
+)
+from .models import Order, OrderItem
+from .pricing import quote
+from .schemas import CheckoutCommand
+from .status import change_status, record_placed
+
+logger = logging.getLogger(__name__)
+
+Status = Order.Status
+
+# No 0/O, 1/I/L or U: order numbers are read out on the phone and typed from emails.
+_NUMBER_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def new_order_number() -> str:
+    """A random number such as "SB-7K3M-9Q2X": 30^8 (about 6.6e11) possibilities, so numbers
+    cannot be guessed and do not reveal how many orders the shop has."""
+    while True:
+        chars = "".join(secrets.choice(_NUMBER_ALPHABET) for _ in range(8))
+        number = f"SB-{chars[:4]}-{chars[4:]}"
+        # A repeat is astronomically unlikely; the unique constraint would still catch it.
+        if not Order.objects.filter(number=number).exists():
+            return number
+
+
+@transaction.atomic
+def place_order(user, command: CheckoutCommand, *, clock: Clock = system_clock) -> Order:
+    """Phase 1 of checkout: reserve the stock and create the order, awaiting payment.
+
+    Everything happens in one transaction: if any step fails (stock taken by someone else a
+    moment ago, a coupon that expired), nothing is reserved and no order exists.
+    Submitting the same checkout page again returns the order it already created.
+
+    Raises:
+        CheckoutError subclasses for problems the customer can fix;
+        inventory.exceptions.InsufficientStockError if stock ran out since the cart was shown.
+    """
+    # The cart lock also serialises two submits of the same page: the second one waits here,
+    # then finds the first one's order below.
+    lock_cart(user)
+    existing = Order.objects.filter(checkout_key=command.checkout_key).first()
+    if existing is not None:
+        if existing.user_id != user.pk:
+            raise CheckoutError("This checkout page is not valid any more. Please try again.")
+        return existing
+
+    address = user.addresses.filter(pk=command.address_id).first()
+    if address is None:
+        raise AddressNotFoundError("Choose one of your delivery addresses.")
+
+    cart = get_cart_summary(user)
+    if not cart.lines:
+        raise EmptyCartError("Your cart is empty.")
+    if not cart.can_checkout:
+        raise CartNotReadyError("Some products in your cart need your attention first.")
+
+    price = quote(cart.subtotal, command.coupon_code, clock=clock)
+    if price.coupon_rejection is not None:
+        # The customer typed a code and expects the discount: stop rather than charge more.
+        raise CouponNotUsableError(price.coupon_rejection)
+
+    token = uuid.uuid4()
+    reserve({line.product.pk: line.quantity for line in cart.lines}, token=token, clock=clock)
+
+    order = Order.objects.create(
+        number=new_order_number(),
+        user=user,
+        currency=settings.SHOP_CURRENCY,
+        subtotal=price.subtotal,
+        discount_total=price.discount,
+        total=price.total,
+        coupon_code=price.coupon_code,
+        reservation_token=token,
+        checkout_key=command.checkout_key,
+        placed_at=clock.now(),
+    )
+    OrderItem.objects.bulk_create(
+        OrderItem(
+            order=order,
+            product=line.product,
+            product_name=line.product.name,
+            sku=line.product.sku,
+            unit_price=line.unit_price,
+            quantity=line.quantity,
+            line_total=line.line_total,
+        )
+        for line in cart.lines
+    )
+    create_shipment(
+        order.pk,
+        DeliveryAddress(
+            recipient_name=address.recipient_name,
+            line1=address.line1,
+            line2=address.line2,
+            city=address.city,
+            postal_code=address.postal_code,
+            country=address.country,
+        ),
+    )
+    record_placed(order, clock=clock, actor=user)
+    # The cart is kept until payment succeeds (D26): a declined payment can be retried.
+    logger.info("Order placed: number=%s user id=%s", order.number, user.pk)
+    return order
+
+
+@transaction.atomic
+def cancel_order(order: Order, *, reason: str, actor=None, clock: Clock = system_clock) -> None:
+    """Cancel an order that is still waiting for payment and put its stock back on sale."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != Status.PENDING_PAYMENT:
+        raise OrderNotCancellableError("Only orders awaiting payment can be cancelled.")
+    release_reservation(order.reservation_token)
+    change_status(order, Status.CANCELLED, reason=reason, actor=actor, clock=clock)
+    logger.info("Order cancelled: number=%s", order.number)
+
+
+def cancel_expired_orders(*, clock: Clock = system_clock) -> list[str]:
+    """Cancel unpaid orders whose reservation ran out. Returns their numbers (D11).
+
+    First inventory expires overdue reservations; then every order still awaiting payment
+    whose reservation is expired is cancelled. Looking at all expired reservations (not only
+    the ones expired just now) also repairs orders left behind if an earlier run stopped
+    between the two steps.
+    """
+    expire_reservations(clock=clock)
+    expired_tokens = Reservation.objects.filter(status=Reservation.Status.EXPIRED).values("token")
+    candidates = list(
+        Order.objects.filter(
+            status=Status.PENDING_PAYMENT, reservation_token__in=expired_tokens
+        ).values_list("pk", flat=True)
+    )
+
+    cancelled = []
+    for order_id in candidates:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=order_id)
+            if order.status != Status.PENDING_PAYMENT:  # paid or cancelled meanwhile
+                continue
+            change_status(order, Status.CANCELLED, reason="Payment time ran out", clock=clock)
+            cancelled.append(order.number)
+    if cancelled:
+        logger.info("Expired orders cancelled: %s", len(cancelled))
+    return cancelled

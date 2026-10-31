@@ -31,9 +31,9 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | categories, products, search, storefront |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | done |
 | `cart` | Cart and cart items, availability validation | done |
-| `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | planned |
+| `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | coupons, pricing, placing, cancel, expiry |
 | `payments` | `Payment` records, `PaymentService`, gateway selection | planned |
-| `shipping` | Delivery info snapshot, shipment status | planned |
+| `shipping` | Delivery info snapshot, shipment status | address snapshot (minimal) |
 | `imports` | CSV/JSON product import with row-level validation and error report | planned |
 | `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
 
@@ -134,21 +134,44 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   add-to-cart form via the `{% add_to_cart %}` tag, or "Log in to buy" for visitors. Header shows
   "Cart (N)" through a lazy context processor (one query, logged-in pages only).
 
-**orders** *(planned)*
-- `Order`: public number, user FK (PROTECT), status, subtotal, discount_total, total, coupon code snapshot,
-  `reservation_token`, placed_at, paid_at. The status set and transition table are designed in the
-  orders step (not yet decided beyond PENDING_PAYMENT and PAID).
-- `OrderItem`: order, product FK, **product_name, sku, unit_price snapshots**, quantity, line_total.
-- `OrderStatusHistory`: every status change.
-- `Coupon`: code, type (percent / fixed), value, validity window, active.
+**orders** *(placing done; payment in Step 7)*
+- `Order` *(done)*: random public number (`SB-XXXX-XXXX`, `secrets`, alphabet without 0/O/1/I/L/U), user
+  (`PROTECT`), status, currency, subtotal, discount_total, total (CHECK total = subtotal - discount),
+  coupon code copy, `reservation_token` (unique, D8), `checkout_key` (unique, D26), placed/paid/cancelled at.
+- `OrderItem` *(done)*: product (`PROTECT`) plus **product_name, sku, unit_price copies**, quantity (> 0),
+  line_total (CHECK = unit_price * quantity). Unique (order, product).
+- `OrderStatusHistory` *(done)*: from, to, reason, actor, time. Written only by `status.change_status()`
+  (or `record_placed()` for the first row).
+- Status machine (`apps/orders/status.py`): PENDING_PAYMENT -> PAID | CANCELLED; PAID -> CANCELLED;
+  CANCELLED final. Anything else raises `InvalidStatusTransition` and records nothing. The caller holds a
+  lock on the order row.
+- `place_order(user, CheckoutCommand)` (phase 1, one transaction): lock the cart; same checkout key ->
+  return the existing order; own address; cart not empty and without problems; `quote()` (an unusable
+  coupon stops the order); `inventory.reserve()` with a new token; create order, line copies, shipment
+  address copy, first history row. The cart is kept until payment.
+- `cancel_order()` (customer, awaiting payment only) releases the reservation. `cancel_expired_orders()`
+  (command `release_expired_reservations`) expires reservations, then cancels every unpaid order whose
+  reservation is expired, which also repairs an earlier interrupted run.
+- Pages: `/checkout/` (summary, address radio list, coupon preview, place order), `/orders/`,
+  `/orders/<number>/` (lines, address, timeline via `itertools.pairwise`, cancel). Other customers' numbers
+  give 404. Admin: orders read-only with lines, shipment and history.
+- `Coupon` *(done)*: code (stored upper case, unique regardless of case), kind (PERCENT / FIXED), value,
+  `is_active`, `valid_from` (inclusive) / `valid_until` (exclusive, optional), optional `min_subtotal`.
+  CHECKs: value > 0, percent <= 100, end after start, minimum >= 0. No usage limits yet.
+- Pricing *(done)*, `apps/orders/pricing.py`: `quote(subtotal, coupon_code, clock)` returns a `PriceQuote`
+  (subtotal, discount, total, applied code, or the reason a code was refused). Discounts use the Strategy
+  pattern (`NoDiscount`, `PercentageDiscount`, `FixedAmountDiscount`) chosen by the factory
+  `discount_strategy_for(coupon)`. Percentages round once on the order total (half up); a discount
+  never exceeds the subtotal.
 
 **payments** *(planned)*
 - `Payment`: order FK, amount, status PENDING / SUCCEEDED / DECLINED / FAILED, gateway, scenario,
   provider reference, unique idempotency key, failure code. No card data, ever.
 
-**shipping** *(planned)*
-- `Shipment`: order 1:1; recipient and address snapshot, status PENDING / PACKED / SHIPPED / DELIVERED /
-  CANCELLED, tracking number, shipped_at, delivered_at.
+**shipping** *(minimal, D26)*
+- `Shipment` *(done, minimal)*: order 1:1 (by label `"orders.Order"`); recipient and address copy (street
+  lines encrypted, D18), status PENDING. `create_shipment(order_id, DeliveryAddress)` takes plain values.
+  PACKED / SHIPPED / DELIVERED / CANCELLED, tracking number and dates come with the shipping step.
 
 **imports** *(planned)*
 - `ImportJob`: type, file name, status, counters, JSON error report, created_by.
@@ -215,7 +238,11 @@ stock, rendered on staff-only pages.
    Storefront styling (CSS, checklist items 7-9): done; layout rules in `docs/layout.md`
 4. Inventory: done
 5. Cart: done
-6. Pricing, orders and checkout
+6. Pricing, orders and checkout, in parts:
+   6a pricing and coupons: done
+   6b orders and placing an order (stock reserved, awaiting payment), minimal shipping app for the
+      address snapshot, status machine, cancel and expiry command: done
+   (payments, the gateway call and its result: Step 7)
 7. Payments
 8. Shipping and admin
 9. Imports
