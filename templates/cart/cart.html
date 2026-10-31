@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block title %}{% translate "Cart" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <div class="stack">
+    <h1>{% translate "Your cart" %}</h1>
+
+    {% if cart.lines %}
+      {# Scrolls sideways on narrow screens instead of widening the page; the product column stays visible. #}
+      <div class="table-scroll" role="region" aria-label="{% translate 'Cart contents' %}" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Product" %}</th>
+              <th scope="col" class="numeric">{% translate "Price" %}</th>
+              <th scope="col">{% translate "Quantity" %}</th>
+              <th scope="col" class="numeric">{% translate "Total" %}</th>
+              <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in cart.lines %}
+              <tr>
+                <th scope="row">
+                  <a href="{% url 'catalog:product_detail' line.product.slug %}">{{ line.product.name }}</a>
+                  {% if line.problem == "unavailable" %}
+                    <span class="stock stock--out">{% translate "No longer available" %}</span>
+                  {% elif line.problem == "out_of_stock" %}
+                    <span class="stock stock--out">{% translate "Out of stock" %}</span>
+                  {% elif line.problem == "not_enough_stock" %}
+                    <span class="stock stock--low">{% blocktranslate count counter=line.available %}Only {{ counter }} left{% plural %}Only {{ counter }} left{% endblocktranslate %}</span>
+                  {% endif %}
+                  {% if line.price_changed %}
+                    <span class="muted">{% blocktranslate with old=line.previous_price|money %}Price changed (was {{ old }}){% endblocktranslate %}</span>
+                  {% endif %}
+                </th>
+                <td class="numeric">{{ line.unit_price|money }}</td>
+                <td>
+                  <form method="post" action="{% url 'cart:update' line.product.pk %}" class="cluster">
+                    {% csrf_token %}
+                    <label for="quantity-{{ forloop.counter }}" class="visually-hidden">{% blocktranslate with name=line.product.name %}Quantity of {{ name }}{% endblocktranslate %}</label>
+                    <input type="number" name="quantity" id="quantity-{{ forloop.counter }}" value="{{ line.quantity }}" min="0" max="{{ cart_max_quantity }}" inputmode="numeric" class="quantity-input">
+                    <button type="submit" class="button--secondary">{% translate "Update" %}</button>
+                  </form>
+                </td>
+                <td class="numeric">{{ line.line_total|money }}</td>
+                <td>
+                  <form method="post" action="{% url 'cart:remove' line.product.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="link-button">{% translate "Remove" %}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            {% comment %}
+              One cell per column (no colspan): the label is the sticky first cell, and a cell
+              wider than the rest of the row could not stay in place while scrolling.
+            {% endcomment %}
+            <tr>
+              <th scope="row">{% translate "Subtotal" %}</th>
+              <td></td>
+              <td></td>
+              <td class="numeric price">{{ cart.subtotal|money }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="cluster">
+        {# Checkout arrives with the orders step. #}
+        <button type="button" disabled>{% translate "Checkout (coming soon)" %}</button>
+        <a href="{% url 'catalog:product_list' %}">{% translate "Continue shopping" %}</a>
+      </div>
+      {% if not cart.can_checkout %}
+        <p class="muted">{% translate "Some products need your attention before you can check out." %}</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">{% translate "Your cart is empty." %}</p>
+      <p><a class="button" href="{% url 'catalog:product_list' %}">{% translate "Browse products" %}</a></p>
+    {% endif %}
+  </div>
+{% endblock %}

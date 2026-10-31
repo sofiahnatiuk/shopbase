@@ -1,6 +1,9 @@
 """The stylesheet and the page structure it relies on. Visual checks are manual (see the log)."""
 
+from pathlib import Path
+
 import pytest
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
@@ -93,3 +96,17 @@ def test_product_list_loads_the_filters_script(client):
 
     assert 'src="/static/js/filters.js" defer' in content
     assert finders.find("js/filters.js")
+
+
+def test_template_comments_are_closed_on_the_same_line():
+    """Django's {# ... #} comments cannot span lines: an unclosed one is printed as page text
+    (it happened once in the cart table). Multi-line comments need {% comment %}."""
+    templates = Path(settings.BASE_DIR, "templates")
+    offenders = [
+        f"{path.relative_to(templates)}:{number}"
+        for path in templates.rglob("*.html")
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if "{#" in line and "#}" not in line
+    ]
+
+    assert offenders == []

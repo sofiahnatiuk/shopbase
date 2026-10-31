@@ -593,6 +593,90 @@ button:hover,
   justify-content: center;
 }
 
+/* Data tables (the cart; later admin-style order lists). A table cannot shrink below its
+   content, so on narrow screens it scrolls sideways inside .table-scroll instead of making
+   the whole page scroll. The first column stays in place while the rest scrolls past it. */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate; /* "collapse" breaks borders on sticky cells in some browsers */
+  border-spacing: 0;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table thead th {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.data-table tbody th {
+  font-weight: 400;
+}
+
+.data-table tfoot th,
+.data-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+/* Sticky first column: the product name stays visible while scrolling sideways. It needs a
+   background, or the scrolled cells would show through it. */
+.data-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 10rem;
+  max-width: 16rem;
+  background: var(--color-surface);
+  /* A divider line (a shadow takes no space) shows where scrolled cells pass underneath. */
+  box-shadow: 1px 0 0 var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.data-table tbody th > * {
+  display: block;
+}
+
+/* Quantity box and its button side by side; the table scrolls rather than stacking them. */
+.data-table .cluster {
+  flex-wrap: nowrap;
+}
+
+.numeric {
+  text-align: right !important; /* numbers line up on the decimal point side */
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.quantity-input {
+  width: 4.5rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-placeholder);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
 /* Stock status. The words carry the meaning; colour only supports them. */
 .stock {
   font-size: var(--text-sm);

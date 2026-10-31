@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n money stock %}
+{% load i18n money stock cart %}
 
 {% block title %}{{ product.name }} · ShopBase{% endblock %}
 
@@ -27,6 +27,7 @@
         <h1>{{ product.name }}</h1>
         <p class="price">{{ product.price|money }}</p>
         <p>{% stock_badge product detailed=True %}</p>
+        {% add_to_cart product %}
         <p class="sku">{% translate "SKU" %}: {{ product.sku }}</p>
         {% if product.description %}
           <div class="prose">{{ product.description|linebreaks }}</div>

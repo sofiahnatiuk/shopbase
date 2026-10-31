@@ -30,7 +30,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile, addresses |
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | categories, products, search, storefront |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | done |
-| `cart` | Cart and cart items, availability validation | planned |
+| `cart` | Cart and cart items, availability validation | done |
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | planned |
 | `payments` | `Payment` records, `PaymentService`, gateway selection | planned |
 | `shipping` | Delivery info snapshot, shipment status | planned |
@@ -117,9 +117,22 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   "In stock" / "Only N left" (at most 5). Catalog joins `stock` by relation name; it never imports
   inventory code.
 
-**cart** *(planned)*
-- `Cart`: user FK, one active cart per user (cart requires login, D9).
-- `CartItem`: cart, product, quantity > 0, unique per (cart, product). Prices are read live, not stored.
+**cart** *(done)*
+- `Cart` *(done)*: one per customer (`OneToOneField` to the user, D25), created on first add and
+  emptied after a paid checkout. No cart history: orders keep their own snapshot.
+- `CartItem` *(done)*: cart, product (`PROTECT`), quantity (CHECK 1 to `CART_MAX_QUANTITY` = 99),
+  `price_when_added` (only to show "price changed"; the current price is always charged), added_at.
+  Unique (cart, product).
+- Services: `add_to_cart`, `set_quantity` (0 removes; only increases are checked against stock and
+  the product being sold), `remove_from_cart`, `clear_cart`. Each locks the customer's cart row
+  first. Stock is checked when adding for a friendly early answer; nothing is held until
+  `inventory.reserve()` at checkout.
+- `get_cart_summary()`: lines with current price, Decimal line totals, units available and a
+  problem flag (unavailable, out of stock, not enough stock); subtotal; `can_checkout`. Two queries.
+- Pages (login required, D9): `/cart/` (table that scrolls sideways on phones with a sticky product
+  column), add/update/remove as POST + redirect with messages. The product page shows the
+  add-to-cart form via the `{% add_to_cart %}` tag, or "Log in to buy" for visitors. Header shows
+  "Cart (N)" through a lazy context processor (one query, logged-in pages only).
 
 **orders** *(planned)*
 - `Order`: public number, user FK (PROTECT), status, subtotal, discount_total, total, coupon code snapshot,
@@ -201,7 +214,7 @@ stock, rendered on staff-only pages.
    Catalog part b (storage and product images): done
    Storefront styling (CSS, checklist items 7-9): done; layout rules in `docs/layout.md`
 4. Inventory: done
-5. Cart
+5. Cart: done
 6. Pricing, orders and checkout
 7. Payments
 8. Shipping and admin

@@ -55,7 +55,7 @@ imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D24)
+## 5. Confirmed decisions (D1-D25)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -81,6 +81,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D22 Storefront CSS (checklist 7-9) is its own step after product images; until then templates are plain HTML.
 - D23 Time-dependent services take a `clock` argument (`apps/common/clock.py`, default `system_clock`); tests use `tests/fakes/clock.FakeClock`.
 - D24 The stock ledger (`StockMovement`) is append-only, enforced by a PostgreSQL trigger in a reversible `RunSQL` migration. Every stock change goes through `apps/inventory/services.py`; `check_stock_ledger` verifies stock against ledger and reservations.
+- D25 One cart per customer (`OneToOneField`), emptied after checkout; no cart history (orders snapshot their lines). `CartItem.price_when_added` is informational only: the current price is always charged. Cart changes lock the cart row.
 
 ## 6. Core workflows (summary)
 
@@ -134,7 +135,8 @@ Step 3.3a Catalog part a (`Category` tree with recursive-CTE selectors, `Product
 Step 3.3b Catalog part b (Pillow, `infrastructure/storage/images.py` upload checks + WebP re-encoding + EXIF stripping, `ProductImage` with one main image per product, file deletion after commit, image prefetch in listings, `SingleFlagInlineFormSet` which also fixed a 500 error in the 3.2b address admin inline): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (0002 also reversed and re-applied), `pytest` (335 passed), `ruff check`, `ruff format --check`, `docker build --target prod` all pass. Open: production does not serve `/media/` yet (needs the reverse proxy; deployment step).
 Step 3.3c Storefront styling (D22: plain CSS in `static/css/main.css` with design tokens, `docs/layout.md`, overflow rules, skip link, `/` redirects to the product list; dev Dockerfile now creates `/app/media` owned by `app`): DONE. Verified 2026-10-31: `pytest` (341 passed), `ruff check`, `ruff format --check`, `makemigrations --check`, `docker build --target prod`, plus a visual check at 375 px and 1280 px in the in-app browser. Follow-up done the same day: category/price/sort filters collapse into a `<details>` panel on phones (open on wide screens via `static/js/filters.js`, and whenever a filter in it is in use); 347 tests pass.
 Step 3.4 Inventory (`StockItem`, append-only `StockMovement` ledger with trigger, `Reservation` by token, locked services incl. expiry with `Clock`, `check_stock_ledger` command, read-only history admin, storefront stock badges): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (inventory reversed to zero and re-applied), `pytest` (398 passed, incl. real-concurrency tests checked to fail without `select_for_update`), `ruff check`, `ruff format --check`, `docker build --target prod` all pass.
-Step 3.5 Cart (D9 login required; cart-vs-stock check with `available_quantities`): NEXT. Design to be agreed before coding.
+Step 3.5 Cart (one cart per customer, locked cart services with stock and 99-unit checks, `get_cart_summary` with problem flags and Decimal totals, `/cart/` table with sticky column, add-to-cart tag on product pages, header count): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (cart reversed and re-applied), `pytest` (439 passed, incl. a concurrency test checked to fail without the cart lock), `ruff check`, `ruff format --check`, `docker build --target prod`, browser check at 375 px and 1280 px.
+Step 3.6 Pricing, orders and checkout (discount strategies, order status machine, three-phase checkout, `release_expired_reservations`): NEXT. Design to be agreed before coding; likely split into parts.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

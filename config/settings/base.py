@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.catalog",
     "apps.inventory",
+    "apps.cart",
 ]
 
 MIDDLEWARE = [
@@ -62,6 +63,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.cart.context_processors.cart",
             ],
         },
     },
@@ -131,6 +133,10 @@ SHOP_SHIPPING_COUNTRIES = [
 # How long a checkout may hold stock while waiting for payment. A declined payment can be
 # retried within this time (decision D11); afterwards the units go back on sale.
 INVENTORY_RESERVATION_MINUTES = 30
+
+# Most units of one product a cart line may hold. Stops typing mistakes such as 1000 for 10.
+# Also a database CHECK constraint, so changing it needs a new migration.
+CART_MAX_QUANTITY = 99
 
 # Static and media files
 

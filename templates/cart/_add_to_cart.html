@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if in_stock %}
+  {% if logged_in %}
+    <form method="post" action="{% url 'cart:add' product.pk %}" class="cluster">
+      {% csrf_token %}
+      <label for="add-quantity" class="visually-hidden">{% translate "Quantity" %}</label>
+      <input type="number" name="quantity" id="add-quantity" value="1" min="1" max="{{ form.fields.quantity.max_value }}" inputmode="numeric" class="quantity-input">
+      <button type="submit">{% translate "Add to cart" %}</button>
+    </form>
+  {% else %}
+    <p><a class="button" href="{% url 'accounts:login' %}?next={{ login_next|urlencode }}">{% translate "Log in to buy" %}</a></p>
+  {% endif %}
+{% endif %}

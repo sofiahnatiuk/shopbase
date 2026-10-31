@@ -15,6 +15,7 @@
       <nav class="cluster" aria-label="{% translate 'Main' %}">
         <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
         {% if user.is_authenticated %}
+          <a href="{% url 'cart:detail' %}">{% translate "Cart" %}{% if cart_item_count %} ({{ cart_item_count }}){% endif %}</a>
           <a class="site-nav__account" href="{% url 'accounts:account' %}" title="{{ user.email }}">{{ user.email }}</a>
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}

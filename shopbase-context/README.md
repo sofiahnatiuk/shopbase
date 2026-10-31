@@ -20,7 +20,8 @@ images, full-text search (PostgreSQL), filters by category and price, sorting an
 Uploaded images are checked, stripped of metadata and stored as WebP. The storefront is styled
 with plain CSS (`static/css/main.css`, layout rules in `docs/layout.md`); `/` redirects to the
 product list. Inventory tracks stock with a movement ledger, holds stock for checkouts with
-reservations that expire after 30 minutes, and shows stock status on the product pages. The
+reservations that expire after 30 minutes, and shows stock status on the product pages. Logged-in customers have a cart (stock is
+checked when adding; checkout comes with the orders step). The
 remaining shop features are added one at a time.
 
 | URL | Purpose |
@@ -32,7 +33,8 @@ remaining shop features are added one at a time.
 | `/accounts/profile/` | Edit phone number, language and timezone (login required) |
 | `/accounts/addresses/add/` | Add a delivery address; edit, delete and make-default are linked from the account page |
 | `/products/` | Product list: search (`q`), `category`, `min_price`, `max_price`, `sort`, `page` |
-| `/products/<slug>/` | Product page |
+| `/products/<slug>/` | Product page (add to cart when logged in) |
+| `/cart/` | The customer's cart: change quantities, remove products (login required) |
 | `/health/` | Health check |
 | `/admin/` | Django admin |
 
