@@ -28,7 +28,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 |---|---|---|
 | `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware` |
 | `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile, addresses |
-| `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | planned |
+| `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | categories, products, search, storefront |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | planned |
 | `cart` | Cart and cart items, availability validation | planned |
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | planned |
@@ -70,10 +70,23 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   it promotes the oldest remaining one. Every address-book change locks the user row (`select_for_update`)
   so concurrent changes for one customer run in turn. Orders will copy the address (snapshot).
 
-**catalog** *(planned)*
-- `Category`: name, slug, nullable parent.
-- `Product`: sku (unique), name, slug, description, price, category FK, `is_active` (deactivate, never delete).
-- `ProductImage`: product FK, file path, alt text, position, `is_primary` (partial unique index: one primary per product).
+**catalog**
+- `Category` *(done)*: name, unique slug, nullable parent (`PROTECT`: no deleting a category that has
+  subcategories or products). CHECK: not its own parent; longer loops are rejected in `clean()` using the
+  ancestors query. Tree queries are recursive CTEs in `selectors.py`, with a depth limit of 20.
+- `Product` *(done)*: sku (unique, stored upper case), name, slug, description, price (`numeric(12,2)`,
+  CHECK `price > 0`), category FK (`PROTECT`), `is_active` (deactivate, never delete; delete is disabled
+  in the admin), created/updated timestamps. `search_vector` is a PostgreSQL generated column
+  (`GeneratedField`, D12): name and SKU at weight A, description at weight B, `simple` config, GIN index.
+  Search uses `websearch` syntax (words, "phrases", -exclusions) ranked by `SearchRank`; whole words
+  only, no prefix matching.
+- Slugs (D21): generated from the name when left empty, keep Cyrillic letters (`allow_unicode`), fall
+  back to the SKU, numbered on collision (`-2`, `-3`), and do not change when the product is renamed.
+- `ProductImage` *(planned, Step 3.3b)*: product FK, file path, alt text, position, `is_primary`
+  (partial unique index: one primary per product).
+- Storefront: `/products/` (GET filters: `q`, `category` slug incl. subcategories, `min_price`,
+  `max_price`, `sort`; 24 per page) and `/products/<slug>/` with breadcrumbs. Filters go through
+  `ProductFilterForm` -> `ProductQuery` (Pydantic) -> `search_products()` (D17).
 
 **inventory** *(planned)*
 - `StockItem`: 1:1 Product; `on_hand`, `reserved`. CHECK `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand`.
@@ -157,7 +170,9 @@ stock, rendered on staff-only pages.
 1. Accounts part 1 (registration, login, logout): done
 2. Accounts part 2a (profile, field encryption, `TimezoneMiddleware`): done
    Accounts part 2b (addresses with encrypted street lines, one default address per user): done
-3. Catalog and storage
+3. Catalog part a (categories, products, search, storefront): done
+   Catalog part b (storage and product images)
+   Storefront styling (CSS, checklist items 7-9), after images
 4. Inventory
 5. Cart
 6. Pricing, orders and checkout

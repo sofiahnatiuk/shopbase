@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block title %}{{ product.name }} · ShopBase{% endblock %}
+
+{% block content %}
+  <nav aria-label="{% translate 'Breadcrumbs' %}">
+    <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
+    {% for category in breadcrumbs %}
+      › <a href="{% url 'catalog:product_list' %}?category={{ category.slug|urlencode }}">{{ category.name }}</a>
+    {% endfor %}
+  </nav>
+
+  <h1>{{ product.name }}</h1>
+  <p>{{ product.price|money }}</p>
+  <p>{% translate "SKU" %}: {{ product.sku }}</p>
+  {{ product.description|linebreaks }}
+{% endblock %}

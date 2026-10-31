@@ -15,7 +15,9 @@ Foundation (Step 2) plus accounts (Steps 3.1 and 3.2): customer registration, lo
 account page, an editable customer profile (phone number, preferred language, timezone) and an
 address book with one default address. Emails are case-insensitive (enforced by a database
 constraint). Phone numbers and street lines are encrypted in the database. Dates and times are
-shown in each customer's own timezone. The shop features are added one at a time.
+shown in each customer's own timezone. The catalog has a category tree and products with
+full-text search (PostgreSQL), filters by category and price, sorting and pagination. The
+remaining shop features are added one at a time.
 
 | URL | Purpose |
 |---|---|
@@ -25,6 +27,8 @@ shown in each customer's own timezone. The shop features are added one at a time
 | `/accounts/` | Your account page (login required) |
 | `/accounts/profile/` | Edit phone number, language and timezone (login required) |
 | `/accounts/addresses/add/` | Add a delivery address; edit, delete and make-default are linked from the account page |
+| `/products/` | Product list: search (`q`), `category`, `min_price`, `max_price`, `sort`, `page` |
+| `/products/<slug>/` | Product page |
 | `/health/` | Health check |
 | `/admin/` | Django admin |
 
@@ -142,7 +146,7 @@ Commit the `.txt` files. To upgrade, re-run the commands with `--upgrade`.
 
 ```
 config/          Django project: settings/{env,base,dev,test,prod}.py, urls, wsgi, asgi
-apps/            Business apps (modular monolith): common, accounts; the rest are added per feature
+apps/            Business apps (modular monolith): common, accounts, catalog; the rest are added per feature
 templates/ static/ locale/{en,uk}/    Frontend and translations
 tests/           unit/, integration/, functional/, fakes/
 docs/            Documentation and the evaluation checklist

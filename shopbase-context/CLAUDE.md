@@ -54,7 +54,7 @@ reports: reads DB only via SQLAlchemy, imports no other app's code
 imports: calls catalog/inventory services
 ```
 
-## 5. Confirmed decisions (D1-D17)
+## 5. Confirmed decisions (D1-D22)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -67,15 +67,17 @@ imports: calls catalog/inventory services
 - D9 Cart requires login (no guest cart).
 - D10 Admin = customized Django admin + custom staff-only report views.
 - D11 Declined payment keeps the reservation; customer may retry until expiry. A management command `release_expired_reservations` cancels unpaid orders and releases stock.
-- D12 Product search: PostgreSQL full-text search (`simple` config) with GIN index created by raw-SQL migration.
+- D12 Product search: PostgreSQL full-text search (`simple` config). Revised 2026-10-31 (per D19): the search document is a generated column (`GeneratedField` of `SearchVector`, name/SKU weight A, description weight B) with a native `GinIndex`, both in a normal Django migration; no raw SQL or trigger is needed.
 - D13 Docs: MkDocs Material + mkdocstrings. Optional small read-only API with Django Ninja later, only after core features are done.
 - D14 Dependencies: `requirements/*.in` compiled with pip-tools (or `uv pip compile`) to pinned, hashed `.txt`.
 - D15 i18n covers UI strings, validation messages and emails (English + Ukrainian, incl. Ukrainian plural forms). Product content stays single-language.
 - D16 Static via WhiteNoise in the container; media on a Docker volume behind the storage abstraction.
 - D17 Forms validate HTTP input, then build a Pydantic command object (e.g. `CheckoutCommand`) that services accept. No triple validation.
 - D18 (confirmed 2026-10-31, built in Step 3.2a) Sensitive columns (phone, street address) are encrypted with Fernet keys from `FIELD_ENCRYPTION_KEYS` (required; comma-separated; first key encrypts, all keys decrypt, rotate by prepending a new key). Implemented as our own `apps/common/fields.py` `EncryptedTextField` on `cryptography`'s `MultiFernet` (no third-party field package). Encrypted columns allow only `isnull` lookups.
-- D19 Prefer native Django constraints and indexes (`UniqueConstraint`, `CheckConstraint`, `GinIndex`) when they express the rule. Use reversible `RunSQL` only for what the ORM cannot (reporting views, triggers, special index expressions). Applied: `User` has `UniqueConstraint(Lower("email"))`; `CustomerProfile` has a `CheckConstraint` on `language`; `Address` has a partial `UniqueConstraint` (one default per user).
+- D19 Prefer native Django constraints and indexes (`UniqueConstraint`, `CheckConstraint`, `GinIndex`) when they express the rule. Use reversible `RunSQL` only for what the ORM cannot (reporting views, triggers, special index expressions). Applied: `User` has `UniqueConstraint(Lower("email"))`; `CustomerProfile` has a `CheckConstraint` on `language`; `Address` has a partial `UniqueConstraint` (one default per user); `Category` CHECK not-own-parent; `Product` CHECK `price > 0` and `GinIndex` on `search_vector`.
 - D20 Exceptions: base class `ShopBaseError` in `apps/common/exceptions.py`; each app keeps its specific errors in its own `exceptions.py`.
+- D21 Slugs keep Cyrillic letters (`slugify(..., allow_unicode=True)`), are generated server-side from the name when empty (fallback: SKU; `-2`, `-3` on collision) and never change on rename. URL patterns use `<str:slug>` because `<slug:...>` is ASCII-only.
+- D22 Storefront CSS (checklist 7-9) is its own step after product images; until then templates are plain HTML.
 
 ## 6. Core workflows (summary)
 
@@ -125,7 +127,9 @@ Step 2 Foundation: DONE (skeleton, Docker/Compose, pinned hashed deps, env-based
 Step 3.1 Accounts part 1 (registration, login, logout, account page, case-insensitive email constraint): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate`, `pytest` (120 passed), `ruff check`, `ruff format --check` all pass. Fixed during verification: accounts URLs and login/logout redirect settings were not wired in. Manual browser check not run (covered by `test_accounts_views`).
 Step 3.2a Accounts part 2a (`CustomerProfile` with encrypted phone, language, timezone; `EncryptedTextField`; `TimezoneMiddleware` fed from the session at login and on profile save; profile page; admin inline): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (0003 also reversed and re-applied), `pytest` (182 passed), `ruff check`, `ruff format --check`, `docker build --target prod` all pass.
 Step 3.2b Accounts part 2b (`Address` with encrypted street lines, one default per user via a partial `UniqueConstraint`, row-locked address services, add/edit/delete/make-default pages, admin inline, shipping countries in `SHOP_SHIPPING_COUNTRIES`): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (0004 also reversed and re-applied), `pytest` (226 passed), `ruff check`, `ruff format --check` all pass.
-Step 3.3 Catalog + storage: NEXT. Design to be agreed before coding.
+Step 3.3a Catalog part a (`Category` tree with recursive-CTE selectors, `Product` with generated full-text `search_vector` + GIN index, `search_products()` with filters/sort, `/products/` list and detail pages, admin with no delete, `apps/common/money.py` + `money` filter): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (catalog also reversed and re-applied), `pytest` (301 passed), `ruff check`, `ruff format --check` all pass.
+Step 3.3b Catalog part b (storage + product images: Pillow, `infrastructure/storage`, upload checks, EXIF stripping, `ProductImage` with one primary per product, file deletion after commit): NEXT. Design agreed 2026-10-31.
+Step 3.3c Storefront styling (D22): after 3.3b.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

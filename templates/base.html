@@ -9,6 +9,7 @@
   <header>
     <strong>ShopBase</strong>
     <nav>
+      <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
       {% if user.is_authenticated %}
         <a href="{% url 'accounts:account' %}">{{ user.email }}</a>
         <form method="post" action="{% url 'accounts:logout' %}">

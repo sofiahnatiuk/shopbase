@@ -8,7 +8,7 @@ exists. Update this file whenever a feature step finishes.
 |---|---|---|---|---|
 | 1 | Docker, pinned deps | Dockerfile, compose, `requirements/` | Partial | Dockerfile, Compose, `.in` files and hashed `--universal` lock files in place; dev stack and `docker build --target prod` verified (2026-10-31). |
 | 2 | Raw SQL objects | `RunSQL` migrations: CHECKs, partial unique index, GIN index, reporting view | Not started | |
-| 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree | Not started | |
+| 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree | Partial | Recursive CTEs (parameterised raw SQL) in `apps/catalog/selectors.py`: all subcategories of a category (category filter) and the path to the top (breadcrumbs, loop check on save), with a depth limit so bad data cannot loop forever. Report `text()` queries pending. |
 | 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock | Not started | |
 | 5 | Structure changes + migrations | reversible `RunSQL` migrations | Not started | |
 | 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails, phone numbers or streets (tested). Phone numbers and address street lines are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw columns to prove they hold tokens, check rotation and that errors never echo stored values or keys. Customers can only reach their own addresses (other ids give 404, tested). Log-redaction filter pending. |
@@ -21,13 +21,13 @@ exists. Update this file whenever a feature step finishes.
 | 13 | Custom exceptions | `apps/common/exceptions.py` | Partial | `ShopBaseError` base and `EmailAlreadyRegisteredError`, raised by the registration service and handled in the view. Stock, payment and status errors pending. |
 | 14 | File management | `infrastructure/storage` | Not started | |
 | 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz | Partial | `USE_TZ=True`, UTC storage (tested). Per-customer timezone (IANA names via `zoneinfo`) applied by `TimezoneMiddleware`; the account page shows `date_joined` in it (tested across a date boundary). `Clock`, reservation expiry and report ranges pending. |
-| 16 | Math / Decimal | `apps/common/money.py` | Not started | |
+| 16 | Math / Decimal | `apps/common/money.py` | Partial | `apps/common/money.py`: `to_money()` rounds to cents with `ROUND_HALF_UP` and refuses floats; `format_money()` and the `money` template filter show prices in the shop currency with the active language's separators. Prices are `numeric(12,2)` with a CHECK `price > 0`; price filters are `Decimal` end to end. Order pricing pending. |
 | 17 | SQL aggregation | `reports` | Not started | |
-| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Partial | Account page loads all addresses in one query; a test proves the query count is the same for 1 and 5 addresses. `TimezoneMiddleware` makes no queries (`django_assert_num_queries(0)`). Catalog and order selectors pending. |
+| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Partial | Account page loads all addresses in one query (count is the same for 1 and 5 addresses). Product search runs as one query with `select_related("category")` (`django_assert_num_queries(1)` for 10 products); the product list page stays within 3 queries; breadcrumbs are one recursive query. `TimezoneMiddleware` makes no queries. Order selectors pending. |
 | 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` | Not started | |
 | 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) | Not started | |
 | 21 | SQLAlchemy engine | `infrastructure/database/engine.py` | Not started | |
-| 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common` and `accounts`. `common` stays independent: `TimezoneMiddleware` only reads a session key that `accounts` writes. |
+| 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common`, `accounts` and `catalog`. `common` stays independent: `TimezoneMiddleware` only reads a session key that `accounts` writes. `catalog` reads are in `selectors.py` (first app with one). |
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection | Not started | `tests/fakes/` package exists; the health-check test mocks the DB connection. |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs | Not started | |
 | 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` | Partial | `LANGUAGES`, `LOCALE_PATHS`, `locale/{en,uk}` and translatable model labels. Templates and forms mark strings for translation. No catalogs or `LocaleMiddleware` yet. |
@@ -112,3 +112,19 @@ an `initial` dict and the form used `setdefault`. It now merges the two.
 Not covered by an automated test: two simultaneous "make default" requests. The services lock the
 customer's user row (`select_for_update`) to serialise them, and the partial unique index is the
 backstop. A threaded test can be added together with the inventory locking tests (D7).
+
+Step 3.3a (catalog: categories, products, search, storefront), run on 2026-10-31 by Claude in the
+dev image against the Compose `db` service, as above.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` | Pass ("No changes detected") |
+| `python manage.py migrate` applies `catalog.0001_initial` | Pass. Also reversed (`migrate catalog zero`) and re-applied. PostgreSQL accepted the generated `search_vector` column (`tsvector GENERATED ALWAYS AS (...) STORED`) and its GIN index, so the raw-SQL fallback was not needed |
+| `python manage.py check` | Pass (no issues) |
+| `pytest` | Pass: 301 passed (75 new: `test_catalog_models`, `test_catalog_selectors`, `test_catalog_views`, `test_money`, `test_product_query`) |
+| `ruff check .` / `ruff format --check .` | Pass (78 files), after moving `save()` above `clean()` in the catalog models (rule DJ012) |
+| Manual: browse, search and filter products in the browser | Not run. Covered by `test_catalog_views` |
+
+Found while testing: PostgreSQL's text parser splits a SKU such as `TEA-1` into `tea` and `-1`.
+Search input is split the same way, so SKU searches still find the product (tested); a SKU
+search can also match products that merely contain both parts.

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block title %}{% translate "Products" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <h1>{% translate "Products" %}</h1>
+
+  <form method="get" role="search">
+    {{ form.as_div }}
+    <button type="submit">{% translate "Show products" %}</button>
+  </form>
+
+  {% if page.paginator.count %}
+    <p>{% blocktranslate count counter=page.paginator.count %}{{ counter }} product found{% plural %}{{ counter }} products found{% endblocktranslate %}</p>
+    <ul class="product-list">
+      {% for product in page %}
+        <li>
+          <a href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a>
+          <span>{{ product.category.name }}</span>
+          <span>{{ product.price|money }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if page.has_other_pages %}
+      <nav aria-label="{% translate 'Pages' %}">
+        {% if page.has_previous %}
+          <a href="{% querystring page=page.previous_page_number %}" rel="prev">{% translate "Previous" %}</a>
+        {% endif %}
+        <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+        {% if page.has_next %}
+          <a href="{% querystring page=page.next_page_number %}" rel="next">{% translate "Next" %}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% elif form.is_valid %}
+    <p>{% translate "No products match your search." %}</p>
+  {% endif %}
+{% endblock %}

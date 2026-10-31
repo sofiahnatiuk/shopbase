@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     # ShopBase apps (more are added as each feature is built)
     "apps.common",
     "apps.accounts",
+    "apps.catalog",
 ]
 
 MIDDLEWARE = [
