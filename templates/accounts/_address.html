@@ -1,0 +1,8 @@
+{# One address as a postal block. Expects "address" in the context. #}
+<address>
+  {{ address.recipient_name }}<br>
+  {{ address.line1 }}<br>
+  {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+  {{ address.postal_code }} {{ address.city }}<br>
+  {{ address.get_country_display }}
+</address>

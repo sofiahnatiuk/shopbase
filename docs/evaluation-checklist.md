@@ -11,19 +11,19 @@ exists. Update this file whenever a feature step finishes.
 | 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree | Not started | |
 | 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock | Not started | |
 | 5 | Structure changes + migrations | reversible `RunSQL` migrations | Not started | |
-| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails or phone numbers (tested). Phone numbers are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw column to prove it holds a token, check rotation and that errors never echo stored values or keys. Log-redaction filter pending. |
+| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails, phone numbers or streets (tested). Phone numbers and address street lines are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw columns to prove they hold tokens, check rotation and that errors never echo stored values or keys. Customers can only reach their own addresses (other ids give 404, tested). Log-redaction filter pending. |
 | 7 | CSS styling | `static/css/` | Not started | |
 | 8 | Overflow handling | admin order tables, long names, sticky headers | Not started | |
 | 9 | Box model | layout system documented in `docs/` | Not started | |
-| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration and the profile are checked at form level (HTTP input; phone normalised and E.164-checked, language and timezone choices), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`) and in the database (unique email, CHECK on profile language). Valid and invalid cases are tested. Product, checkout and import validation pending. |
+| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration, profile and addresses are checked at form level (HTTP input), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`, `AddressCommand`: stripping, lengths, shipping countries) and in the database (unique email, CHECK on profile language, one default address per user). Domain rule: a customer with addresses always has exactly one default. Valid and invalid cases are tested. Product, checkout and import validation pending. |
 | 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` | Partial | `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone from the session: no query per request (`django_assert_num_queries(0)`), unknown names fall back to UTC. `RequestIdMiddleware` pending. |
-| 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()`, email login form, profile form (`clean_phone` normalisation, choices built per instance), admin user forms with a profile inline. Address, checkout and product forms pending. |
+| 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()`, email login form, profile form (`clean_phone` normalisation), address form (prefilled from the model, default checkbox locked once an address is the default), admin user forms with profile and address inlines. Checkout and product forms pending. |
 | 13 | Custom exceptions | `apps/common/exceptions.py` | Partial | `ShopBaseError` base and `EmailAlreadyRegisteredError`, raised by the registration service and handled in the view. Stock, payment and status errors pending. |
 | 14 | File management | `infrastructure/storage` | Not started | |
 | 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz | Partial | `USE_TZ=True`, UTC storage (tested). Per-customer timezone (IANA names via `zoneinfo`) applied by `TimezoneMiddleware`; the account page shows `date_joined` in it (tested across a date boundary). `Clock`, reservation expiry and report ranges pending. |
 | 16 | Math / Decimal | `apps/common/money.py` | Not started | |
 | 17 | SQL aggregation | `reports` | Not started | |
-| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Not started | |
+| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Partial | Account page loads all addresses in one query; a test proves the query count is the same for 1 and 5 addresses. `TimezoneMiddleware` makes no queries (`django_assert_num_queries(0)`). Catalog and order selectors pending. |
 | 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` | Not started | |
 | 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) | Not started | |
 | 21 | SQLAlchemy engine | `infrastructure/database/engine.py` | Not started | |
@@ -93,3 +93,22 @@ Notes:
   not. Only `cryptography` (with `cffi`, `pycparser`) is new. With `--universal`, `tzdata` installs
   on Windows only; the Linux image uses the system timezone database, which the tests above exercise.
 - A local `FIELD_ENCRYPTION_KEYS` value was generated into the developer's `.env` (not committed).
+
+Step 3.2b (address book), run on 2026-10-31 by Claude in the dev image against the Compose `db`
+service, as above.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` | Pass ("No changes detected") |
+| `python manage.py migrate` applies `0004_address` | Pass. Also reversed (`migrate accounts 0003`) and re-applied cleanly. SQL includes `CREATE UNIQUE INDEX accounts_address_one_default_per_user ON accounts_address (user_id) WHERE is_default` |
+| `python manage.py check` | Pass (no issues) |
+| `pytest` | Pass: 226 passed (44 new: `test_accounts_addresses`, `test_address_validation`) |
+| `ruff check .` / `ruff format --check .` | Pass (59 files) |
+| Manual: add, edit, delete addresses and change the default in the browser | Not run. Covered by `test_accounts_addresses` |
+
+Fixed while testing: `AddressForm` did not prefill the edit page, because `FormView` always passes
+an `initial` dict and the form used `setdefault`. It now merges the two.
+
+Not covered by an automated test: two simultaneous "make default" requests. The services lock the
+customer's user row (`select_for_update`) to serialise them, and the partial unique index is the
+backstop. A threaded test can be added together with the inventory locking tests (D7).

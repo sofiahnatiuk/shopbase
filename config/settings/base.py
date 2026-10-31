@@ -4,6 +4,8 @@ Environment-specific values come from ``config.settings.env``; the dev, test
 and prod modules import everything from here and override what differs.
 """
 
+from django.utils.translation import gettext_lazy as _
+
 from config.settings.env import BASE_DIR, load_env_settings
 
 env = load_env_settings()
@@ -116,6 +118,13 @@ TIME_ZONE = "UTC"
 
 # One currency for the whole shop (decision D6).
 SHOP_CURRENCY = env.shop_currency
+
+# Countries the shop delivers to (ISO 3166-1 alpha-2 codes). Customer addresses must be in
+# one of them. A business setting, so it lives in code review rather than in the environment.
+SHOP_SHIPPING_COUNTRIES = [
+    ("UA", _("Ukraine")),
+    ("PL", _("Poland")),
+]
 
 # Static and media files
 

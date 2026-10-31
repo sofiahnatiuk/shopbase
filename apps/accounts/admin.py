@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.common.fields import EncryptedTextField
 
 from .forms import UserAdminChangeForm, UserAdminCreationForm
-from .models import CustomerProfile, User
+from .models import Address, CustomerProfile, User
 
 
 class CustomerProfileInline(admin.StackedInline):
@@ -16,11 +16,20 @@ class CustomerProfileInline(admin.StackedInline):
     formfield_overrides = {EncryptedTextField: {"widget": forms.TextInput}}
 
 
+class AddressInline(admin.StackedInline):
+    model = Address
+    extra = 0
+    formfield_overrides = {EncryptedTextField: {"widget": forms.TextInput}}
+    # Staff edits here bypass the address services. Ticking a second default is reported
+    # as a form error by Django's constraint validation, and the partial unique index is
+    # the backstop. Unticking the only default is allowed here (staff may need it).
+
+
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     form = UserAdminChangeForm
     add_form = UserAdminCreationForm
-    inlines = [CustomerProfileInline]
+    inlines = [CustomerProfileInline, AddressInline]
 
     ordering = ("email",)
     list_display = ("email", "first_name", "last_name", "is_staff", "is_active")

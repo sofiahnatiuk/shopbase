@@ -11,11 +11,11 @@ Progress against the 25 technical competencies is tracked in
 
 ## Status
 
-Foundation (Step 2) plus accounts (Steps 3.1 and 3.2a): customer registration, login, logout,
-an account page and an editable customer profile (phone number, preferred language, timezone).
-Emails are case-insensitive (enforced by a database constraint). Phone numbers are encrypted in
-the database. Dates and times are shown in each customer's own timezone. Addresses and the shop
-features are added one at a time.
+Foundation (Step 2) plus accounts (Steps 3.1 and 3.2): customer registration, login, logout, an
+account page, an editable customer profile (phone number, preferred language, timezone) and an
+address book with one default address. Emails are case-insensitive (enforced by a database
+constraint). Phone numbers and street lines are encrypted in the database. Dates and times are
+shown in each customer's own timezone. The shop features are added one at a time.
 
 | URL | Purpose |
 |---|---|
@@ -24,6 +24,7 @@ features are added one at a time.
 | `/accounts/logout/` | Log out (POST only; the header button does this) |
 | `/accounts/` | Your account page (login required) |
 | `/accounts/profile/` | Edit phone number, language and timezone (login required) |
+| `/accounts/addresses/add/` | Add a delivery address; edit, delete and make-default are linked from the account page |
 | `/health/` | Health check |
 | `/admin/` | Django admin |
 
@@ -101,7 +102,7 @@ value stops start-up with a message naming the variable.
 
 ### Encryption keys
 
-Phone numbers (and, later, street addresses) are stored encrypted with
+Phone numbers and address street lines are stored encrypted with
 [Fernet](https://cryptography.io/en/latest/fernet/). Generate a key with:
 
 ```bash
@@ -112,6 +113,10 @@ The first key in `FIELD_ENCRYPTION_KEYS` encrypts and every key decrypts. To rot
 first and keep the old one after it; a row moves to the new key the next time it is saved. Remove
 an old key only when no row uses it any more. **Back up the keys: without them the encrypted data
 cannot be read.** Tests generate a throw-away key, so no key is ever committed.
+
+The countries the shop delivers to are a business setting, not an environment variable:
+`SHOP_SHIPPING_COUNTRIES` in `config/settings/base.py` (currently Ukraine and Poland). Changing
+the list needs a new migration, because the address model uses it for its country choices.
 
 Settings modules (`DJANGO_SETTINGS_MODULE`): `config.settings.dev` (default for `manage.py`),
 `config.settings.test` (pytest), `config.settings.prod` (default for WSGI/ASGI; refuses to start

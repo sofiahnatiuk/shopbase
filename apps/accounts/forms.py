@@ -12,8 +12,8 @@ from django.contrib.auth.forms import AdminUserCreationForm, AuthenticationForm,
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from .models import CustomerProfile, User
-from .schemas import ProfileUpdateCommand, RegistrationCommand
+from .models import Address, CustomerProfile, User
+from .schemas import AddressCommand, ProfileUpdateCommand, RegistrationCommand
 from .validators import normalize_phone_number, timezone_names, validate_phone_number
 
 
@@ -149,3 +149,56 @@ class ProfileForm(forms.Form):
     def to_command(self) -> ProfileUpdateCommand:
         """Build the service input. Only valid after ``is_valid()`` returned True."""
         return ProfileUpdateCommand(**self.cleaned_data)
+
+
+class AddressForm(forms.Form):
+    """Add or edit a delivery address."""
+
+    recipient_name = forms.CharField(
+        label=_("Recipient name"),
+        max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "name"}),
+    )
+    line1 = forms.CharField(
+        label=_("Address line 1"),
+        max_length=200,
+        help_text=_("Street, house number"),
+        widget=forms.TextInput(attrs={"autocomplete": "address-line1"}),
+    )
+    line2 = forms.CharField(
+        label=_("Address line 2"),
+        max_length=200,
+        required=False,
+        help_text=_("Apartment, floor, entrance (optional)"),
+        widget=forms.TextInput(attrs={"autocomplete": "address-line2"}),
+    )
+    city = forms.CharField(
+        label=_("City"),
+        max_length=100,
+        widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
+    )
+    postal_code = forms.CharField(
+        label=_("Postal code"),
+        max_length=20,
+        widget=forms.TextInput(attrs={"autocomplete": "postal-code"}),
+    )
+    country = forms.ChoiceField(label=_("Country"), choices=settings.SHOP_SHIPPING_COUNTRIES)
+    is_default = forms.BooleanField(label=_("Use as my default address"), required=False)
+
+    def __init__(self, *args, address: Address | None = None, **kwargs):
+        if address is not None:
+            # Merged rather than setdefault: FormView always passes an "initial" dict.
+            from_address = {name: getattr(address, name) for name in self.base_fields}
+            kwargs["initial"] = {**from_address, **(kwargs.get("initial") or {})}
+        super().__init__(*args, **kwargs)
+        if address is not None and address.is_default:
+            # The default can only move to another address, never be switched off, so the
+            # box is shown ticked and locked. Disabled fields ignore submitted values.
+            self.fields["is_default"].disabled = True
+            self.fields["is_default"].help_text = _(
+                "To change your default address, make another address the default."
+            )
+
+    def to_command(self) -> AddressCommand:
+        """Build the service input. Only valid after ``is_valid()`` returned True."""
+        return AddressCommand(**self.cleaned_data)

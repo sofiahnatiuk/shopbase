@@ -60,3 +60,26 @@ class ProfileUpdateCommand(BaseModel):
         if value not in timezone_names():
             raise ValueError("unknown timezone")
         return value
+
+
+class AddressCommand(BaseModel):
+    """A delivery address as entered by the customer."""
+
+    # str_strip_whitespace: "  Kyiv " and "Kyiv" are the same city.
+    model_config = ConfigDict(frozen=True, str_strip_whitespace=True)
+
+    recipient_name: str = Field(min_length=1, max_length=150)
+    # The encrypted columns are unlimited text; this keeps input to a sensible size.
+    line1: str = Field(min_length=1, max_length=200)
+    line2: str = Field(default="", max_length=200)
+    city: str = Field(min_length=1, max_length=100)
+    postal_code: str = Field(min_length=1, max_length=20)
+    country: str
+    is_default: bool = False
+
+    @field_validator("country")
+    @classmethod
+    def shipping_country(cls, value: str) -> str:
+        if value not in {code for code, _name in settings.SHOP_SHIPPING_COUNTRIES}:
+            raise ValueError("the shop does not deliver to this country")
+        return value

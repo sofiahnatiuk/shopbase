@@ -132,3 +132,48 @@ class CustomerProfile(models.Model):
 
     def __str__(self):
         return f"Profile of user {self.user_id}"
+
+
+class Address(models.Model):
+    """A delivery address in the customer's address book.
+
+    Orders will copy the address they ship to (a snapshot), so editing or deleting an
+    address here never changes an existing order.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="addresses",
+        verbose_name=_("user"),
+    )
+    recipient_name = models.CharField(_("recipient name"), max_length=150)
+    # The street lines pinpoint where someone lives, so they are encrypted at rest (D18).
+    # City, postal code and country stay readable: they are needed for delivery zones and
+    # sales reports, and on their own do not identify a home.
+    line1 = EncryptedTextField(_("address line 1"))
+    line2 = EncryptedTextField(_("address line 2"), blank=True)
+    city = models.CharField(_("city"), max_length=100)
+    postal_code = models.CharField(_("postal code"), max_length=20)
+    country = models.CharField(_("country"), max_length=2, choices=settings.SHOP_SHIPPING_COUNTRIES)
+    is_default = models.BooleanField(_("default address"), default=False)
+
+    class Meta:
+        verbose_name = _("address")
+        verbose_name_plural = _("addresses")
+        # Default address first, then in the order they were added.
+        ordering = ["-is_default", "id"]
+        constraints = [
+            # A partial unique index: at most one row per user WHERE is_default. The service
+            # keeps this true; the index makes it impossible to break even by mistake.
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(is_default=True),
+                name="accounts_address_one_default_per_user",
+                violation_error_message=_("This customer already has a default address."),
+            ),
+        ]
+
+    def __str__(self):
+        # No street details: this string appears in logs and admin messages.
+        return f"Address {self.pk} of user {self.user_id}"

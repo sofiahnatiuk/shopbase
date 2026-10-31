@@ -5,8 +5,8 @@ import logging
 from django.db import IntegrityError, transaction
 
 from .exceptions import EmailAlreadyRegisteredError
-from .models import CustomerProfile, User
-from .schemas import ProfileUpdateCommand, RegistrationCommand
+from .models import Address, CustomerProfile, User
+from .schemas import AddressCommand, ProfileUpdateCommand, RegistrationCommand
 
 logger = logging.getLogger(__name__)
 
@@ -67,3 +67,91 @@ def update_profile(user: User, command: ProfileUpdateCommand) -> CustomerProfile
     # No field values in the log: the phone number is personal data.
     logger.info("Customer profile updated: user id=%s", user.pk)
     return profile
+
+
+# --- address book ----------------------------------------------------------------
+#
+# Rule: a customer with addresses always has exactly one default; one without has none.
+# Every change locks the customer's user row first, so two requests for the same customer
+# (for example "make default" clicked in two tabs) run one after the other instead of
+# racing each other into the one-default-per-user unique index.
+
+_ADDRESS_FIELDS = ("recipient_name", "line1", "line2", "city", "postal_code", "country")
+
+
+def _lock_address_book(user_id: int) -> None:
+    # SELECT ... FOR UPDATE on the user row; held until the surrounding transaction ends.
+    User.objects.select_for_update().only("pk").get(pk=user_id)
+
+
+def _lock_for(address: Address) -> None:
+    """Lock the owner's address book, then re-read the default flag.
+
+    The caller loaded ``address`` before the lock; another request may have moved the
+    default in between, and decisions below depend on the current value.
+    """
+    _lock_address_book(address.user_id)
+    address.refresh_from_db(fields=["is_default"])
+
+
+def _clear_default(user_id: int) -> None:
+    # Must run before another address is marked default: the unique index is checked
+    # per statement, so two defaults may not exist even for a moment.
+    Address.objects.filter(user_id=user_id, is_default=True).update(is_default=False)
+
+
+@transaction.atomic
+def add_address(user: User, command: AddressCommand) -> Address:
+    """Add an address. The first address always becomes the default."""
+    _lock_address_book(user.pk)
+    make_default = command.is_default or not Address.objects.filter(user_id=user.pk).exists()
+    if make_default:
+        _clear_default(user.pk)
+    address = Address.objects.create(
+        user=user,
+        is_default=make_default,
+        **{field: getattr(command, field) for field in _ADDRESS_FIELDS},
+    )
+    logger.info("Address added: id=%s user id=%s", address.pk, user.pk)
+    return address
+
+
+@transaction.atomic
+def update_address(address: Address, command: AddressCommand) -> Address:
+    """Change an address. ``is_default=False`` never removes the default flag: the
+    default only moves when another address is made the default."""
+    _lock_for(address)
+    if command.is_default and not address.is_default:
+        _clear_default(address.user_id)
+        address.is_default = True
+    for field in _ADDRESS_FIELDS:
+        setattr(address, field, getattr(command, field))
+    address.save()
+    logger.info("Address updated: id=%s user id=%s", address.pk, address.user_id)
+    return address
+
+
+@transaction.atomic
+def set_default_address(address: Address) -> Address:
+    _lock_for(address)
+    if not address.is_default:
+        _clear_default(address.user_id)
+        address.is_default = True
+        address.save(update_fields=["is_default"])
+    return address
+
+
+@transaction.atomic
+def delete_address(address: Address) -> None:
+    """Delete an address. If it was the default, the oldest remaining one takes over."""
+    user_id = address.user_id
+    _lock_for(address)
+    was_default = address.is_default
+    address_id = address.pk
+    address.delete()
+    if was_default:
+        successor = Address.objects.filter(user_id=user_id).order_by("id").first()
+        if successor is not None:
+            successor.is_default = True
+            successor.save(update_fields=["is_default"])
+    logger.info("Address deleted: id=%s user id=%s", address_id, user_id)

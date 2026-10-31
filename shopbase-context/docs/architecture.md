@@ -27,7 +27,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | App | Responsibility | Status |
 |---|---|---|
 | `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware` |
-| `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile |
+| `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile, addresses |
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | planned |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | planned |
 | `cart` | Cart and cart items, availability validation | planned |
@@ -63,8 +63,12 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   E.164 such as `+380671234567`), preferred language (CHECK constraint: one of `LANGUAGES`), timezone
   (IANA name, checked in Python because the list changes with tzdata). Created by `register_user` in
   the same transaction; `ensure_profile()` creates it for users made in the admin or by `createsuperuser`.
-- `Address` *(planned)*: User FK; recipient, address lines (encrypted, D18), city, postal code,
-  country, `is_default`.
+- `Address` *(done)*: User FK (`related_name="addresses"`); recipient_name, line1/line2 (encrypted, D18),
+  city, postal_code, country (one of `SHOP_SHIPPING_COUNTRIES` in settings), `is_default`. At most one
+  default per user, enforced by a partial `UniqueConstraint` (`... WHERE is_default`). Rule kept by the
+  services: a customer with addresses has exactly one default; the first address becomes it, and deleting
+  it promotes the oldest remaining one. Every address-book change locks the user row (`select_for_update`)
+  so concurrent changes for one customer run in turn. Orders will copy the address (snapshot).
 
 **catalog** *(planned)*
 - `Category`: name, slug, nullable parent.
@@ -152,7 +156,7 @@ stock, rendered on staff-only pages.
 
 1. Accounts part 1 (registration, login, logout): done
 2. Accounts part 2a (profile, field encryption, `TimezoneMiddleware`): done
-   Accounts part 2b (addresses with encrypted street lines, one default address per user)
+   Accounts part 2b (addresses with encrypted street lines, one default address per user): done
 3. Catalog and storage
 4. Inventory
 5. Cart

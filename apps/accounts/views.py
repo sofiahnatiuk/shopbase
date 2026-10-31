@@ -4,14 +4,23 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
-from django.views.generic import FormView, TemplateView
+from django.views.generic import FormView, TemplateView, View
 
 from .exceptions import EmailAlreadyRegisteredError
-from .forms import EmailAuthenticationForm, ProfileForm, RegistrationForm
-from .services import ensure_profile, register_user, update_profile
+from .forms import AddressForm, EmailAuthenticationForm, ProfileForm, RegistrationForm
+from .models import Address
+from .services import (
+    add_address,
+    delete_address,
+    ensure_profile,
+    register_user,
+    set_default_address,
+    update_address,
+    update_profile,
+)
 from .session import remember_timezone
 
 
@@ -47,13 +56,15 @@ class LoginView(auth_views.LoginView):
 
 
 class AccountView(LoginRequiredMixin, TemplateView):
-    """The customer's account page. Addresses are added to it next."""
+    """The customer's account page: details, profile and address book."""
 
     template_name = "accounts/account.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["profile"] = ensure_profile(self.request.user)
+        # One query for the whole list; ordering (default first) comes from Address.Meta.
+        context["addresses"] = Address.objects.filter(user=self.request.user)
         return context
 
 
@@ -71,3 +82,65 @@ class ProfileUpdateView(LoginRequiredMixin, FormView):
         remember_timezone(self.request, profile)
         messages.success(self.request, _("Your profile has been saved."))
         return super().form_valid(form)
+
+
+class OwnAddressMixin(LoginRequiredMixin):
+    """Loads the address from the URL, but only from the logged-in customer's own book.
+
+    Filtering by owner in the same query means another customer's address id gives
+    404, exactly like an id that does not exist, so ids reveal nothing.
+    """
+
+    def get_address(self) -> Address:
+        return get_object_or_404(Address, pk=self.kwargs["pk"], user=self.request.user)
+
+
+class AddressCreateView(LoginRequiredMixin, FormView):
+    template_name = "accounts/address_form.html"
+    form_class = AddressForm
+    success_url = reverse_lazy("accounts:account")
+
+    def form_valid(self, form):
+        add_address(self.request.user, form.to_command())
+        messages.success(self.request, _("The address has been added."))
+        return super().form_valid(form)
+
+
+class AddressUpdateView(OwnAddressMixin, FormView):
+    template_name = "accounts/address_form.html"
+    form_class = AddressForm
+    success_url = reverse_lazy("accounts:account")
+    extra_context = {"editing": True}
+
+    def get_form_kwargs(self):
+        self.address = self.get_address()
+        return {**super().get_form_kwargs(), "address": self.address}
+
+    def form_valid(self, form):
+        update_address(self.address, form.to_command())
+        messages.success(self.request, _("The address has been saved."))
+        return super().form_valid(form)
+
+
+class AddressDeleteView(OwnAddressMixin, TemplateView):
+    """GET asks for confirmation; POST deletes."""
+
+    template_name = "accounts/address_confirm_delete.html"
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "address": self.get_address()}
+
+    def post(self, request, *args, **kwargs):
+        delete_address(self.get_address())
+        messages.success(request, _("The address has been deleted."))
+        return redirect("accounts:account")
+
+
+class AddressSetDefaultView(OwnAddressMixin, View):
+    # POST only: it changes data, so it must not be triggerable by a link or prefetch.
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        set_default_address(self.get_address())
+        messages.success(request, _("Your default address has been changed."))
+        return redirect("accounts:account")
