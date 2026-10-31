@@ -26,7 +26,7 @@ checked when adding) and can place orders with coupons; placing an order reserve
 in test mode): no real provider and no card data. A declined payment can be retried while the
 stock is reserved; a payment that arrives too late is refunded.
 Staff fulfil orders in the admin (pack, ship with a tracking number, mark delivered, or cancel a
-paid order with an automatic refund), controlled by the `orders.fulfil_order` and
+paid order with an automatic refund) and see sales and stock reports, controlled by the `orders.fulfil_order` and
 `orders.cancel_paid_order` permissions; customers see the shipment status and tracking number. The
 remaining shop features are added one at a time.
 
@@ -121,6 +121,18 @@ per line). Columns: `sku` (required), `name`, `description`, `price` (dot decima
 cells leave the field unchanged. Each row succeeds or fails on its own; a dry run reports exactly
 what a real run would, and saves nothing. Examples: `docs/imports/products-example.csv` and
 `docs/imports/products-example.jsonl` (they expect a category with the slug `tea`).
+
+## Reports
+
+Staff with the `reports.view_reports` permission find a **Reports** link in the admin header
+(`/staff/reports/`): daily sales (orders, revenue after discounts, discounts given, average order),
+top products and low stock, each downloadable as CSV. A day is a day in the viewer's own timezone
+(from their profile). Only paid, shipped and delivered orders count as sales.
+
+Reports read the database through a SQLAlchemy Core engine whose connections PostgreSQL keeps
+read-only. For production, a separate PostgreSQL user with only `SELECT` rights on the reporting
+views would be stronger still; the engine takes its connection details from `DATABASES`, so that
+would be a second database alias.
 
 ## Configuration
 

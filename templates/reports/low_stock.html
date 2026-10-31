@@ -1,0 +1,37 @@
+{% extends "reports/base.html" %}
+{% load i18n %}
+
+{% block report %}
+  <p class="report-note">
+    {% blocktranslate count counter=threshold %}Active products with {{ counter }} unit or fewer available (on hand minus reserved for open orders).{% plural %}Active products with {{ counter }} units or fewer available (on hand minus reserved for open orders).{% endblocktranslate %}
+    <a href="?format=csv" class="button">{% translate "Download CSV" %}</a>
+  </p>
+  {% if items %}
+    <div class="results">
+      <table id="result_list">
+        <thead>
+          <tr>
+            <th>{% translate "SKU" %}</th>
+            <th>{% translate "Product" %}</th>
+            <th class="numeric">{% translate "On hand" %}</th>
+            <th class="numeric">{% translate "Reserved" %}</th>
+            <th class="numeric">{% translate "Available" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="nowrap">{{ item.sku }}</td>
+              <td>{{ item.name }}</td>
+              <td class="numeric">{{ item.on_hand }}</td>
+              <td class="numeric">{{ item.reserved }}</td>
+              <td class="numeric">{{ item.available }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>{% translate "Nothing is low on stock." %}</p>
+  {% endif %}
+{% endblock %}

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.shipping",
     "apps.payments",
     "apps.imports",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -139,6 +140,10 @@ SHOP_SHIPPING_COUNTRIES = [
 # How long a checkout may hold stock while waiting for payment. A declined payment can be
 # retried within this time (decision D11); afterwards the units go back on sale.
 INVENTORY_RESERVATION_MINUTES = 30
+
+# At or below this many available units a product counts as low on stock: "Only N left" in
+# the shop, the admin's low stock filter and the low stock report.
+SHOP_LOW_STOCK_LEVEL = 5
 
 # Most units of one product a cart line may hold. Stops typing mistakes such as 1000 for 10.
 # Also a database CHECK constraint, so changing it needs a new migration.

@@ -35,7 +35,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `payments` | `Payment` records, `PaymentService`, gateway selection | done |
 | `shipping` | Delivery info snapshot, shipment status | done |
 | `imports` | CSV/JSON product import with row-level validation and error report | done |
-| `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
+| `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | done |
 
 ## 3. Dependency rules (no cycles)
 
@@ -202,6 +202,20 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
 - Entry points: admin upload (runs immediately, 5 MB / 20,000 rows, `IMPORT_MAX_*` settings) and the
   `import_products <file> [--dry-run] [--user email]` command (no limit). Error report downloadable as CSV.
 
+**reports** *(done, D30)*
+- No tables. `Report` (`managed = False`) only carries the permission `reports.view_reports`.
+- Reporting views (migration `0002`, reversible `RunSQL`): `reporting_sales_orders` and
+  `reporting_sales_lines` (orders that are paid, shipped or delivered, dated by `paid_at`; cancelled
+  and refunded orders are not sales) and `reporting_stock_levels` (on hand, reserved, available per
+  product). A later migration changing a table used by a view must drop and re-create the view.
+- Engine (`infrastructure/database/engine.py`): SQLAlchemy Core `create_engine()` from Django's
+  database settings, read-only transactions enforced by PostgreSQL on every connection.
+- Queries (`queries.py`): `text()` SQL with bound parameters: daily sales (every day of the range,
+  grouped by local day in the viewer's timezone), top products, low stock (`SHOP_LOW_STOCK_LEVEL`).
+  Results are Pydantic DTOs (`schemas.py`). `reports` imports no other app's code (only `apps.common`).
+- Pages: `/staff/reports/` (sales), `top-products/`, `low-stock/`, in the admin's look, with a
+  "Reports" link in the admin header; date range form (default last 30 days); CSV download of each.
+
 ## 5. Workflows
 
 **Checkout** (three phases, so the gateway call never holds database locks):
@@ -232,8 +246,8 @@ changes go through an explicit transition table (`InvalidStatusTransition`) and 
 **Import:** upload a file, stream it row by row, validate each row with a Pydantic model, upsert valid
 rows via catalog services, collect failures in the job's error report. One bad row does not abort the file.
 
-**Reporting:** SQLAlchemy Core engine (read-only), SQL aggregation for daily sales, top products and low
-stock, rendered on staff-only pages.
+**Reporting:** SQLAlchemy Core engine (read-only), SQL aggregation over the reporting views for daily
+sales, top products and low stock, returned as Pydantic DTOs and rendered on staff-only pages or as CSV.
 
 ## 6. Cross-cutting conventions
 
@@ -277,7 +291,7 @@ stock, rendered on staff-only pages.
 7. Payments
 8. Shipping and admin: done
 9. Imports: done
-10. Reports
+10. Reports: done
 11. Docs and polish
 
 Each slice ships with tests, an updated evaluation checklist and an updated `CLAUDE.md` status.

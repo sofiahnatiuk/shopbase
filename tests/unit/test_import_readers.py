@@ -28,7 +28,7 @@ def test_csv_rows_carry_their_line_numbers_and_skip_blank_lines():
 
 
 def test_excel_byte_order_mark_and_semicolons_are_understood():
-    text = "﻿SKU;Name;Price\nTEA-1;Зелений чай;12.50\n"
+    text = "\ufeffSKU;Name;Price\nTEA-1;Зелений чай;12.50\n"
 
     assert rows(read_csv, text)[0].data == {"sku": "TEA-1", "name": "Зелений чай", "price": "12.50"}
 

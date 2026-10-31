@@ -1,0 +1,35 @@
+{% extends "reports/base.html" %}
+{% load i18n money %}
+
+{% block report %}
+  {% if form.is_valid %}
+    {% if products %}
+      <div class="results">
+        <table id="result_list">
+          <thead>
+            <tr>
+              <th>{% translate "SKU" %}</th>
+              <th>{% translate "Product" %}</th>
+              <th class="numeric">{% translate "Units" %}</th>
+              <th class="numeric">{% translate "Orders" %}</th>
+              <th class="numeric">{% translate "Revenue" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+              <tr>
+                <td class="nowrap">{{ product.sku }}</td>
+                <td>{{ product.name }}</td>
+                <td class="numeric">{{ product.units }}</td>
+                <td class="numeric">{{ product.orders }}</td>
+                <td class="numeric">{{ product.revenue|money }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>{% translate "No sales in this period." %}</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

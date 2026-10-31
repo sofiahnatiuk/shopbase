@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 
 from apps.catalog.models import Category, Product
+from infrastructure.database.engine import dispose_engines
 
 
 @pytest.fixture
@@ -30,3 +31,12 @@ def make_product(make_category):
         return Product.objects.create(name=name, price=Decimal(price), category=category, **fields)
 
     return make
+
+
+@pytest.fixture(scope="session", autouse=True)
+def close_reporting_connections(django_db_setup):
+    """Reports talk to the test database through SQLAlchemy's own connection pool. Close it
+    before pytest-django drops the test database, which fails while connections are open.
+    (Depending on django_db_setup makes this run its teardown first.)"""
+    yield
+    dispose_engines()

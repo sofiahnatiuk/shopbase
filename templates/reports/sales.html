@@ -1,0 +1,43 @@
+{% extends "reports/base.html" %}
+{% load i18n money %}
+
+{% block report %}
+  {% if summary %}
+    <p class="report-note">
+      {% blocktranslate with tz=period.timezone %}Paid, shipped and delivered orders by the day they were paid ({{ tz }}). Cancelled and refunded orders are not counted.{% endblocktranslate %}
+    </p>
+    <dl class="report-summary">
+      <div><dt>{% translate "Orders" %}</dt><dd>{{ summary.orders }}</dd></div>
+      <div><dt>{% translate "Revenue" %}</dt><dd>{{ summary.revenue|money }}</dd></div>
+      <div><dt>{% translate "Discounts given" %}</dt><dd>{{ summary.discounts|money }}</dd></div>
+      <div><dt>{% translate "Average order" %}</dt><dd>{{ summary.average_order|money }}</dd></div>
+    </dl>
+
+    <div class="results">
+      <table id="result_list">
+        <thead>
+          <tr>
+            <th>{% translate "Day" %}</th>
+            <th class="numeric">{% translate "Orders" %}</th>
+            <th class="numeric">{% translate "Revenue" %}</th>
+            <th class="numeric">{% translate "Discounts" %}</th>
+            <th class="bar-column"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day, width in rows %}
+            <tr>
+              <td class="nowrap">{{ day.day|date:"D, d M Y" }}</td>
+              <td class="numeric">{{ day.orders }}</td>
+              <td class="numeric">{{ day.revenue|money }}</td>
+              <td class="numeric">{{ day.discounts|money }}</td>
+              <td class="bar-column">
+                <span class="report-bar" style="width: {{ width }}%" aria-hidden="true"></span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate "Home" %}</a> › {% translate "Reports" %} › {{ title }}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <ul class="report-tabs">
+    <li><a href="{% url 'reports:sales' %}{% if request.GET.start %}?{{ request.GET.urlencode }}{% endif %}">{% translate "Sales" %}</a></li>
+    <li><a href="{% url 'reports:top_products' %}{% if request.GET.start %}?{{ request.GET.urlencode }}{% endif %}">{% translate "Top products" %}</a></li>
+    <li><a href="{% url 'reports:low_stock' %}">{% translate "Low stock" %}</a></li>
+  </ul>
+
+  {% if form %}
+    <form method="get" class="report-range">
+      {{ form.non_field_errors }}
+      {% for field in form %}{{ field.errors }}{{ field.label_tag }} {{ field }}{% endfor %}
+      <input type="submit" value="{% translate 'Show' %}">
+      {% if form.is_valid %}
+        <a href="?{% querystring format='csv' %}" class="button">{% translate "Download CSV" %}</a>
+      {% endif %}
+    </form>
+  {% endif %}
+
+  {% block report %}{% endblock %}
+{% endblock %}

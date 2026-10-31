@@ -332,7 +332,7 @@ def test_error_report_downloads_as_csv(client, django_user_model, tea_category):
 
     body = response.content.decode("utf-8")
     assert response["Content-Type"].startswith("text/csv")
-    assert body.startswith("﻿line,field,message")
+    assert body.startswith("\ufeffline,field,message")
     assert "2,price," in body
 
 

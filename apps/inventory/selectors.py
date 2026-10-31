@@ -2,13 +2,14 @@
 
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.db import connection
 from django.db.models import F
 
 from .models import Reservation, StockItem
 
-# Up to this many available units, the shop shows "Only N left".
-LOW_STOCK_LEVEL = 5
+# Up to this many available units, the shop shows "Only N left" (also the low stock report).
+LOW_STOCK_LEVEL = settings.SHOP_LOW_STOCK_LEVEL
 
 
 def available_quantities(product_ids) -> dict[int, int]:

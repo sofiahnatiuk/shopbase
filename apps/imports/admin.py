@@ -128,7 +128,7 @@ class ImportJobAdmin(admin.ModelAdmin):
             raise PermissionDenied
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="import-{job.pk}-errors.csv"'
-        response.write("﻿")  # byte-order mark, so Excel opens it as UTF-8
+        response.write("\ufeff")  # byte-order mark, so Excel opens it as UTF-8
         writer = csv.writer(response)
         writer.writerow(["line", "field", "message"])
         writer.writerows((error["line"], error["field"], error["message"]) for error in job.errors)
