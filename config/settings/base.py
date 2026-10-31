@@ -43,6 +43,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so that every later middleware's log lines (and its responses) carry the ID.
+    "apps.common.middleware.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # WhiteNoise serves static files from the app container (decision D16).
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -184,11 +186,20 @@ STORAGES = {
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "apps.common.log.RequestIdFilter"},
+        # Masks passwords, secrets, encrypted fields and emails (checklist 6).
+        "redact": {"()": "apps.common.log.RedactingFilter"},
+    },
     "formatters": {
-        "standard": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+        "standard": {"format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s]: %(message)s"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "standard"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+            "filters": ["request_id", "redact"],
+        },
     },
     "root": {"handlers": ["console"], "level": env.log_level},
 }

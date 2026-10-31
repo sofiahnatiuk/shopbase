@@ -26,7 +26,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 
 | App | Responsibility | Status |
 |---|---|---|
-| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware`, `Clock` |
+| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware`, `RequestIdMiddleware`, log filters, `Clock` |
 | `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile, addresses |
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | categories, products, search, storefront |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | done |
@@ -264,7 +264,15 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
   reads the name from the session, so it costs no query per request; `accounts` writes the session value
   at login (`user_logged_in` receiver) and when the profile is saved. A profile change made in the admin
   takes effect at the customer's next login.
-- **Privacy:** log ids, never emails or other personal data; secrets are `SecretStr`; sensitive columns
+- **Logging:** one line per record to stdout with the request ID (`%(asctime)s %(levelname)s %(name)s [%(request_id)s]: %(message)s`). `RequestIdMiddleware` is
+  first in the middleware list; it reuses a safe incoming `X-Request-ID` (from the reverse proxy)
+  or makes one, and returns it in the response. Both filters in `apps/common/log.py` sit on the
+  handler, so they also cover Django's and third-party loggers.
+- **Privacy:** log ids, never emails or other personal data; `RedactingFilter` is the safety net
+  (masks secrets, phone and street fields, shortens emails, also in tracebacks); error reports hide
+  POST passwords, phone and street lines (`sensitive_post_parameters`) and service commands
+  (`sensitive_variables`; such a function opens its transaction with `with`, not as a decorator,
+  because a wrapper frame would still show the value). Secrets are `SecretStr`; sensitive columns
   are encrypted with Fernet keys (D18) by `apps.common.fields.EncryptedTextField`. Keys come from
   `FIELD_ENCRYPTION_KEYS` (first encrypts, all decrypt; a saved row moves to the newest key). Encrypted
   columns cannot be filtered, sorted or indexed, so the field allows only `isnull` lookups.
@@ -288,10 +296,14 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
    6b orders and placing an order (stock reserved, awaiting payment), minimal shipping app for the
       address snapshot, status machine, cancel and expiry command: done
 7. Payments: done
-7. Payments
 8. Shipping and admin: done
 9. Imports: done
 10. Reports: done
-11. Docs and polish
+11. Docs and polish, in parts:
+    11a request IDs and log redaction: done
+    11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog)
+    11c customer emails
+    11d MkDocs Material + mkdocstrings
+    11e serving media in production (reverse proxy)
 
 Each slice ships with tests, an updated evaluation checklist and an updated `CLAUDE.md` status.

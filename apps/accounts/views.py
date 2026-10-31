@@ -6,7 +6,9 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView, TemplateView, View
 
 from .exceptions import EmailAlreadyRegisteredError
@@ -23,7 +25,14 @@ from .services import (
 )
 from .session import remember_timezone
 
+# Keeps these POST values out of error reports (the debug page, mails to admins). Django's
+# LoginView already hides all of its POST data.
+hide_passwords = method_decorator(sensitive_post_parameters("password1", "password2"), "dispatch")
+hide_phone = method_decorator(sensitive_post_parameters("phone"), "dispatch")
+hide_street = method_decorator(sensitive_post_parameters("line1", "line2"), "dispatch")
 
+
+@hide_passwords
 class RegisterView(FormView):
     template_name = "accounts/register.html"
     form_class = RegistrationForm
@@ -68,6 +77,7 @@ class AccountView(LoginRequiredMixin, TemplateView):
         return context
 
 
+@hide_phone
 class ProfileUpdateView(LoginRequiredMixin, FormView):
     template_name = "accounts/profile.html"
     form_class = ProfileForm
@@ -95,6 +105,7 @@ class OwnAddressMixin(LoginRequiredMixin):
         return get_object_or_404(Address, pk=self.kwargs["pk"], user=self.request.user)
 
 
+@hide_street
 class AddressCreateView(LoginRequiredMixin, FormView):
     template_name = "accounts/address_form.html"
     form_class = AddressForm
@@ -106,6 +117,7 @@ class AddressCreateView(LoginRequiredMixin, FormView):
         return super().form_valid(form)
 
 
+@hide_street
 class AddressUpdateView(OwnAddressMixin, FormView):
     template_name = "accounts/address_form.html"
     form_class = AddressForm

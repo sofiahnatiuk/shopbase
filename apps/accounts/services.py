@@ -3,6 +3,7 @@
 import logging
 
 from django.db import IntegrityError, transaction
+from django.views.decorators.debug import sensitive_variables
 
 from .exceptions import EmailAlreadyRegisteredError
 from .models import Address, CustomerProfile, User
@@ -57,6 +58,8 @@ def ensure_profile(user: User) -> CustomerProfile:
     return profile
 
 
+# The command holds the plain phone number; keep it out of error reports.
+@sensitive_variables("command")
 def update_profile(user: User, command: ProfileUpdateCommand) -> CustomerProfile:
     """Save new profile values. The command has already been validated."""
     profile = ensure_profile(user)
@@ -100,33 +103,38 @@ def _clear_default(user_id: int) -> None:
     Address.objects.filter(user_id=user_id, is_default=True).update(is_default=False)
 
 
-@transaction.atomic
+# The command holds the plain street lines. ``with transaction.atomic()`` rather than the
+# decorator: a decorator's wrapper frame would hold the command in its ``args``, where
+# ``sensitive_variables`` cannot hide it.
+@sensitive_variables("command")
 def add_address(user: User, command: AddressCommand) -> Address:
     """Add an address. The first address always becomes the default."""
-    _lock_address_book(user.pk)
-    make_default = command.is_default or not Address.objects.filter(user_id=user.pk).exists()
-    if make_default:
-        _clear_default(user.pk)
-    address = Address.objects.create(
-        user=user,
-        is_default=make_default,
-        **{field: getattr(command, field) for field in _ADDRESS_FIELDS},
-    )
+    with transaction.atomic():
+        _lock_address_book(user.pk)
+        make_default = command.is_default or not Address.objects.filter(user_id=user.pk).exists()
+        if make_default:
+            _clear_default(user.pk)
+        address = Address.objects.create(
+            user=user,
+            is_default=make_default,
+            **{field: getattr(command, field) for field in _ADDRESS_FIELDS},
+        )
     logger.info("Address added: id=%s user id=%s", address.pk, user.pk)
     return address
 
 
-@transaction.atomic
+@sensitive_variables("command")
 def update_address(address: Address, command: AddressCommand) -> Address:
     """Change an address. ``is_default=False`` never removes the default flag: the
     default only moves when another address is made the default."""
-    _lock_for(address)
-    if command.is_default and not address.is_default:
-        _clear_default(address.user_id)
-        address.is_default = True
-    for field in _ADDRESS_FIELDS:
-        setattr(address, field, getattr(command, field))
-    address.save()
+    with transaction.atomic():
+        _lock_for(address)
+        if command.is_default and not address.is_default:
+            _clear_default(address.user_id)
+            address.is_default = True
+        for field in _ADDRESS_FIELDS:
+            setattr(address, field, getattr(command, field))
+        address.save()
     logger.info("Address updated: id=%s user id=%s", address.pk, address.user_id)
     return address
 

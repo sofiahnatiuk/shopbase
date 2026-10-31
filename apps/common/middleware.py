@@ -1,9 +1,13 @@
 """Project middleware."""
 
 import logging
+import re
+import uuid
 import zoneinfo
 
 from django.utils import timezone
+
+from .log import current_request_id
 
 logger = logging.getLogger(__name__)
 
@@ -38,3 +42,31 @@ class TimezoneMiddleware:
         else:
             timezone.deactivate()
         return self.get_response(request)
+
+
+class RequestIdMiddleware:
+    """Give every request an ID, put it on every log line and return it to the client.
+
+    An ``X-Request-ID`` sent by the reverse proxy (or the client) is reused, so one ID
+    follows the request through every hop; otherwise a new one is made. A received value
+    is used only if it is short and plain, because it is written into log lines.
+    """
+
+    HEADER = "X-Request-ID"
+    SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        received = request.headers.get(self.HEADER, "")
+        request_id = received if self.SAFE_ID.fullmatch(received) else uuid.uuid4().hex
+        request.request_id = request_id
+        context_token = current_request_id.set(request_id)
+        try:
+            response = self.get_response(request)
+        finally:
+            # Threads are reused between requests; never leave this ID behind.
+            current_request_id.reset(context_token)
+        response[self.HEADER] = request_id
+        return response

@@ -177,6 +177,14 @@ Settings modules (`DJANGO_SETTINGS_MODULE`): `config.settings.dev` (default for 
 `config.settings.test` (pytest), `config.settings.prod` (default for WSGI/ASGI; refuses to start
 with a development secret key or empty `ALLOWED_HOSTS`).
 
+### Logs
+
+Logs go to stdout, one line per record, with the request ID in brackets. Every response has an
+`X-Request-ID` header with the same ID, so a customer's error report can be matched to its log
+lines. A reverse proxy may send its own `X-Request-ID` (1-64 letters, digits, `.`, `_`, `-`); it
+is then reused. Passwords, secrets, cookies, phone numbers and street lines are masked in log
+lines and tracebacks, and emails are shortened to `j***@example.com`.
+
 ## Updating dependencies
 
 Direct dependencies are listed in `requirements/base.in` and `requirements/dev.in`. The `.txt`
