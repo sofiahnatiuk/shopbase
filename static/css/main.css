@@ -747,21 +747,34 @@ button:disabled {
 }
 
 .status--cancelled,
+.status--shipment-cancelled,
 .status--payment-declined,
 .status--payment-failed {
   background: var(--color-error-bg);
   color: var(--color-error);
 }
 
+.status--shipped,
+.status--delivered,
+.status--shipment-shipped,
+.status--shipment-delivered,
 .status--payment-succeeded {
   background: var(--color-success-bg);
   color: var(--color-success);
 }
 
+.status--shipment-pending,
+.status--shipment-packed,
 .status--payment-pending,
 .status--payment-refunded {
   background: var(--color-warning-bg);
   color: var(--color-warning);
+}
+
+/* Payment attempts on the order page: the badge already marks each one, so no bullets. */
+.payments {
+  padding: 0;
+  list-style: none;
 }
 
 /* Status history: a vertical line with one dot per step. */

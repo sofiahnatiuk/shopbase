@@ -217,7 +217,9 @@ def test_stock_taken_by_someone_else_since_adding_stops_the_order_cleanly(custom
 
 def test_transition_table():
     assert TRANSITIONS[Status.PENDING_PAYMENT] == {Status.PAID, Status.CANCELLED}
-    assert TRANSITIONS[Status.PAID] == {Status.CANCELLED}
+    assert TRANSITIONS[Status.PAID] == {Status.SHIPPED, Status.CANCELLED}
+    assert TRANSITIONS[Status.SHIPPED] == {Status.DELIVERED}
+    assert TRANSITIONS[Status.DELIVERED] == set()
     assert TRANSITIONS[Status.CANCELLED] == set()
 
 

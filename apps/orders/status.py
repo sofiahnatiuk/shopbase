@@ -1,9 +1,8 @@
 """The order status machine: which status may follow which, in one place.
 
 Every status change goes through ``change_status()``, which refuses anything not in
-``TRANSITIONS`` and records the change in ``OrderStatusHistory``. SHIPPED and DELIVERED join
-the table with the shipping step; PAID -> CANCELLED (a refund) is allowed now so that step
-does not have to change existing rules.
+``TRANSITIONS`` and records the change in ``OrderStatusHistory``. Once an order has shipped it
+can no longer be cancelled (returns would be a separate process).
 """
 
 from apps.common.clock import Clock, system_clock
@@ -15,7 +14,9 @@ Status = Order.Status
 
 TRANSITIONS: dict[str, frozenset[str]] = {
     Status.PENDING_PAYMENT: frozenset({Status.PAID, Status.CANCELLED}),
-    Status.PAID: frozenset({Status.CANCELLED}),
+    Status.PAID: frozenset({Status.SHIPPED, Status.CANCELLED}),
+    Status.SHIPPED: frozenset({Status.DELIVERED}),
+    Status.DELIVERED: frozenset(),  # final
     Status.CANCELLED: frozenset(),  # final
 }
 

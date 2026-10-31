@@ -117,6 +117,23 @@ def adjust_stock(product: Product, delta: int, *, actor=None, note: str = "") ->
     return item
 
 
+@transaction.atomic
+def return_sold_units(lines: Mapping[int, int], *, reference: str, actor=None) -> None:
+    """Put sold units back on hand: ``lines`` maps product id -> quantity.
+
+    For a sale that is undone before the goods left, e.g. staff cancelling a paid order that
+    was not shipped. A RETURN movement rather than a RESTOCK, so reports can tell undone sales
+    from new deliveries. ``reference`` is free text such as an order number: inventory still
+    knows nothing about orders (D8).
+    """
+    if any(quantity <= 0 for quantity in lines.values()):
+        raise ValueError("quantities must be positive")
+    items = _lock_stock(lines)
+    for product_id, quantity in sorted(lines.items()):
+        _record(items[product_id], Kind.RETURN, on_hand=quantity, reference=reference, actor=actor)
+    logger.info("Sold units returned: reference=%s lines=%s", reference, len(lines))
+
+
 # --- checkout --------------------------------------------------------------------
 
 

@@ -82,6 +82,8 @@ class Order(models.Model):
     class Status(models.TextChoices):
         PENDING_PAYMENT = "pending_payment", _("Awaiting payment")
         PAID = "paid", _("Paid")
+        SHIPPED = "shipped", _("Shipped")
+        DELIVERED = "delivered", _("Delivered")
         CANCELLED = "cancelled", _("Cancelled")
 
     # Shown to customers and used in URLs; random, so it reveals nothing (see services.py).
@@ -113,6 +115,12 @@ class Order(models.Model):
         verbose_name = _("order")
         verbose_name_plural = _("orders")
         ordering = ["-placed_at", "-id"]
+        # Staff act on orders through services, never by editing fields, so these are separate
+        # from Django's "change order" permission (which nobody needs).
+        permissions = [
+            ("fulfil_order", _("Can pack, ship and mark orders delivered")),
+            ("cancel_paid_order", _("Can cancel paid orders and refund them")),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(subtotal__gte=0, discount_total__gte=0, total__gte=0),

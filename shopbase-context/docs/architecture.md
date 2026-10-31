@@ -33,7 +33,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `cart` | Cart and cart items, availability validation | done |
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | coupons, pricing, placing, cancel, expiry |
 | `payments` | `Payment` records, `PaymentService`, gateway selection | done |
-| `shipping` | Delivery info snapshot, shipment status | address snapshot (minimal) |
+| `shipping` | Delivery info snapshot, shipment status | done |
 | `imports` | CSV/JSON product import with row-level validation and error report | planned |
 | `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
 
@@ -142,7 +142,8 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   line_total (CHECK = unit_price * quantity). Unique (order, product).
 - `OrderStatusHistory` *(done)*: from, to, reason, actor, time. Written only by `status.change_status()`
   (or `record_placed()` for the first row).
-- Status machine (`apps/orders/status.py`): PENDING_PAYMENT -> PAID | CANCELLED; PAID -> CANCELLED;
+- Status machine (`apps/orders/status.py`): PENDING_PAYMENT -> PAID | CANCELLED; PAID -> SHIPPED |
+  CANCELLED (staff, with refund and RETURN stock movements); SHIPPED -> DELIVERED; DELIVERED and
   CANCELLED final. Anything else raises `InvalidStatusTransition` and records nothing. The caller holds a
   lock on the order row.
 - `place_order(user, CheckoutCommand)` (phase 1, one transaction): lock the cart; same checkout key ->
@@ -175,10 +176,17 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
 - Gateways (`infrastructure/payments/`): `PaymentGateway` protocol, `TestCardGateway`,
   `TestWalletGateway` (declines above its balance), factory `get_gateway()` from `PAYMENT_GATEWAYS`.
 
-**shipping** *(minimal, D26)*
-- `Shipment` *(done, minimal)*: order 1:1 (by label `"orders.Order"`); recipient and address copy (street
-  lines encrypted, D18), status PENDING. `create_shipment(order_id, DeliveryAddress)` takes plain values.
-  PACKED / SHIPPED / DELIVERED / CANCELLED, tracking number and dates come with the shipping step.
+**shipping** *(done)*
+- `Shipment` *(done)*: order 1:1 (by label `"orders.Order"`); recipient and address copy (street lines
+  encrypted, D18); status PENDING -> PACKED -> SHIPPED -> DELIVERED, or CANCELLED before shipping
+  (`services.TRANSITIONS`, `InvalidShipmentTransition`); tracking number (CHECK: required once shipped);
+  packed/shipped/delivered/cancelled times. Services take an order id and plain values:
+  `create_shipment`, `mark_packed`, `mark_shipped(tracking)`, `mark_delivered`, `cancel_shipment`.
+- Staff workflow (D28), in the admin order page: "Mark packed", "Ship…" (tracking form), "Mark
+  delivered", "Cancel and refund…" (reason form); bulk "mark packed/delivered" on the list. Each calls
+  an orders service that locks the order and moves both status machines in one transaction.
+  Permissions `orders.fulfil_order` and `orders.cancel_paid_order`; the order admin stays read-only
+  otherwise. Every order cancellation also cancels the shipment.
 
 **imports** *(planned)*
 - `ImportJob`: type, file name, status, counters, JSON error report, created_by.
@@ -256,7 +264,7 @@ stock, rendered on staff-only pages.
       address snapshot, status machine, cancel and expiry command: done
 7. Payments: done
 7. Payments
-8. Shipping and admin
+8. Shipping and admin: done
 9. Imports
 10. Reports
 11. Docs and polish

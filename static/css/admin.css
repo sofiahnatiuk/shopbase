@@ -1,0 +1,40 @@
+/*
+ * Additions to Django's admin for the order pages. Uses the admin's own CSS variables so it
+ * follows its light and dark themes.
+ */
+
+/* Long order lists: the list scrolls inside its own box and the header row stays visible.
+   A sticky element sticks to its nearest scrolling ancestor; Django already makes .results
+   scroll sideways, so it is given a height and scrolls downwards too. */
+#changelist .results {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+#result_list thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--darkened-bg);
+}
+
+/* Order numbers and money stay on one line. */
+#result_list .field-number,
+#result_list .field-total {
+  white-space: nowrap;
+}
+
+/* The POST buttons among the object tools look like the admin's link buttons. */
+.object-tools form {
+  display: inline;
+}
+
+.object-tools .staff-action {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}

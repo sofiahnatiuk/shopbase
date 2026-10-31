@@ -42,3 +42,11 @@ class OrderNotPayableError(ShopBaseError):
     def __init__(self, status: str) -> None:
         self.status = status
         super().__init__(f"An order that is {status} cannot be paid.")
+
+
+class OrderNotFulfillableError(ShopBaseError):
+    """Pack/ship/deliver asked for an order in the wrong status (e.g. not paid yet)."""
+
+    def __init__(self, status: str) -> None:
+        self.status = status
+        super().__init__(f"This cannot be done for an order that is {status}.")

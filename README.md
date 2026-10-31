@@ -24,7 +24,10 @@ reservations that expire after 30 minutes, and shows stock status on the product
 checked when adding) and can place orders with coupons; placing an order reserves the stock for
 30 minutes while they pay. Payment uses test gateways only (a card and a wallet, outcome chosen
 in test mode): no real provider and no card data. A declined payment can be retried while the
-stock is reserved; a payment that arrives too late is refunded. The
+stock is reserved; a payment that arrives too late is refunded.
+Staff fulfil orders in the admin (pack, ship with a tracking number, mark delivered, or cancel a
+paid order with an automatic refund), controlled by the `orders.fulfil_order` and
+`orders.cancel_paid_order` permissions; customers see the shipment status and tracking number. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |

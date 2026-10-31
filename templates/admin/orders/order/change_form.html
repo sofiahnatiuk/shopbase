@@ -1,0 +1,33 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% comment %}
+  Staff action buttons on the order page. Which ones appear depends on the order and shipment
+  status and on the user's permissions (OrderAdmin._staff_actions); every action is a POST or
+  a form, handled by an orders service.
+{% endcomment %}
+{% block object-tools-items %}
+  {% if staff_actions.pack %}
+    <li>
+      <form method="post" action="{% url 'admin:orders_order_pack' original.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="historylink staff-action">{% translate "Mark packed" %}</button>
+      </form>
+    </li>
+  {% endif %}
+  {% if staff_actions.ship %}
+    <li><a href="{% url 'admin:orders_order_ship' original.pk %}" class="historylink">{% translate "Ship…" %}</a></li>
+  {% endif %}
+  {% if staff_actions.deliver %}
+    <li>
+      <form method="post" action="{% url 'admin:orders_order_deliver' original.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="historylink staff-action">{% translate "Mark delivered" %}</button>
+      </form>
+    </li>
+  {% endif %}
+  {% if staff_actions.cancel %}
+    <li><a href="{% url 'admin:orders_order_cancel' original.pk %}" class="historylink">{% translate "Cancel and refund…" %}</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

@@ -68,3 +68,17 @@ class PayForm(forms.Form):
 
     def to_command(self) -> PayCommand:
         return PayCommand(**self.cleaned_data)
+
+
+class ShipForm(forms.Form):
+    tracking_number = forms.CharField(label=_("Tracking number"), max_length=64)
+
+
+class CancelOrderForm(forms.Form):
+    reason = forms.CharField(
+        label=_("Reason"),
+        max_length=200,
+        help_text=_(
+            "Shown in the order history. A paid order is refunded and its items restocked."
+        ),
+    )

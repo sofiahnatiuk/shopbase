@@ -57,8 +57,19 @@
 
     <div class="address-grid">
       <section class="card stack stack--tight">
-        <h2>{% translate "Delivery address" %}</h2>
-        {% include "accounts/_address.html" with address=order.shipment %}
+        <h2>{% translate "Delivery" %}</h2>
+        {% with shipment=order.shipment %}
+          <p><span class="status status--shipment-{{ shipment.status }}">{{ shipment.get_status_display }}</span></p>
+          {% if shipment.tracking_number %}
+            <p>{% translate "Tracking number" %}: <span class="nowrap">{{ shipment.tracking_number }}</span></p>
+          {% endif %}
+          {% if shipment.delivered_at %}
+            <p class="muted">{% blocktranslate with date=shipment.delivered_at|date:"DATE_FORMAT" %}Delivered on {{ date }}{% endblocktranslate %}</p>
+          {% elif shipment.shipped_at %}
+            <p class="muted">{% blocktranslate with date=shipment.shipped_at|date:"DATE_FORMAT" %}Shipped on {{ date }}{% endblocktranslate %}</p>
+          {% endif %}
+          {% include "accounts/_address.html" with address=shipment %}
+        {% endwith %}
       </section>
 
       {% if order.payments.all %}

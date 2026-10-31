@@ -22,10 +22,12 @@ from apps.inventory.services import (
     expire_reservations,
     release_reservation,
     reserve,
+    return_sold_units,
 )
 from apps.payments import services as payments
 from apps.payments.models import Payment
 from apps.payments.services import PaymentResult
+from apps.shipping import services as shipping
 from apps.shipping.services import DeliveryAddress, create_shipment
 
 from .exceptions import (
@@ -35,6 +37,7 @@ from .exceptions import (
     CouponNotUsableError,
     EmptyCartError,
     OrderNotCancellableError,
+    OrderNotFulfillableError,
     OrderNotPayableError,
 )
 from .models import Order, OrderItem
@@ -148,7 +151,7 @@ def cancel_order(order: Order, *, reason: str, actor=None, clock: Clock = system
     if order.status != Status.PENDING_PAYMENT:
         raise OrderNotCancellableError("Only orders awaiting payment can be cancelled.")
     release_reservation(order.reservation_token)
-    change_status(order, Status.CANCELLED, reason=reason, actor=actor, clock=clock)
+    _cancel(order, reason=reason, actor=actor, clock=clock)
     logger.info("Order cancelled: number=%s", order.number)
 
 
@@ -174,7 +177,7 @@ def cancel_expired_orders(*, clock: Clock = system_clock) -> list[str]:
             order = Order.objects.select_for_update().get(pk=order_id)
             if order.status != Status.PENDING_PAYMENT:  # paid or cancelled meanwhile
                 continue
-            change_status(order, Status.CANCELLED, reason="Payment time ran out", clock=clock)
+            _cancel(order, reason="Payment time ran out", clock=clock)
             cancelled.append(order.number)
     if cancelled:
         logger.info("Expired orders cancelled: %s", len(cancelled))
@@ -227,7 +230,7 @@ def pay_order(
 
 def _fulfil_paid_order(order: Order, *, clock: Clock) -> bool:
     """Called with the order locked, after a payment succeeded. False if it must be refunded."""
-    if order.status == Status.PAID:
+    if order.status in (Status.PAID, Status.SHIPPED, Status.DELIVERED):
         return True  # a resumed attempt already did this
     if order.status == Status.CANCELLED:
         logger.warning("Payment for a cancelled order, refunding: number=%s", order.number)
@@ -236,15 +239,91 @@ def _fulfil_paid_order(order: Order, *, clock: Clock) -> bool:
         commit_reservation(order.reservation_token)
     except ReservationNotActiveError:
         # The expiry job released the stock before the money arrived; it may be sold already.
-        change_status(
-            order,
-            Status.CANCELLED,
-            reason="Paid after the reservation expired; payment refunded",
-            clock=clock,
-        )
+        _cancel(order, reason="Paid after the reservation expired; payment refunded", clock=clock)
         logger.warning("Paid after expiry, refunding: number=%s", order.number)
         return False
     change_status(order, Status.PAID, reason="Payment received", clock=clock)
     remove_purchased(order.user, dict(order.items.values_list("product_id", "quantity")))
     logger.info("Order paid: number=%s", order.number)
     return True
+
+
+def _cancel(order: Order, *, reason: str, actor=None, clock: Clock) -> None:
+    """Every cancellation: the order and its shipment, in the caller's transaction."""
+    change_status(order, Status.CANCELLED, reason=reason, actor=actor, clock=clock)
+    shipping.cancel_shipment(order.pk, clock=clock)
+
+
+# --- staff: fulfilment and cancelling paid orders -------------------------------------
+#
+# Called from the admin. Each locks the order row first (lock order: order -> shipment /
+# stock), checks the status through the transition tables and records the staff member.
+
+
+def _lock(order: Order) -> Order:
+    return Order.objects.select_for_update().get(pk=order.pk)
+
+
+@transaction.atomic
+def pack_order(order: Order, *, actor, clock: Clock = system_clock) -> None:
+    """Warehouse step: the parcel is packed. The order's status does not change."""
+    order = _lock(order)
+    if order.status != Status.PAID:
+        raise OrderNotFulfillableError(order.status)
+    shipping.mark_packed(order.pk, clock=clock)
+
+
+@transaction.atomic
+def ship_order(order: Order, tracking_number: str, *, actor, clock: Clock = system_clock) -> None:
+    order = _lock(order)
+    if order.status != Status.PAID:
+        raise OrderNotFulfillableError(order.status)
+    shipment = shipping.mark_shipped(order.pk, tracking_number, clock=clock)
+    change_status(
+        order,
+        Status.SHIPPED,
+        reason=f"Shipped, tracking number {shipment.tracking_number}",
+        actor=actor,
+        clock=clock,
+    )
+
+
+@transaction.atomic
+def deliver_order(order: Order, *, actor, clock: Clock = system_clock) -> None:
+    order = _lock(order)
+    if order.status != Status.SHIPPED:
+        raise OrderNotFulfillableError(order.status)
+    shipping.mark_delivered(order.pk, clock=clock)
+    change_status(order, Status.DELIVERED, reason="Delivered", actor=actor, clock=clock)
+
+
+def staff_cancel_order(
+    order: Order, *, reason: str, actor, gateway=None, clock: Clock = system_clock
+) -> PaymentResult | None:
+    """Staff cancel an order that has not shipped. Returns the refund result for paid orders.
+
+    Awaiting payment: as a customer cancel (the reservation is released).
+    Paid: in one transaction the order and shipment are cancelled and the sold units go back on
+    hand (RETURN movements); then, outside the transaction, the payment is refunded through the
+    gateway. If the refund fails it is logged for staff and can be retried; the stock is back
+    either way, because the goods never left.
+    """
+    if not reason.strip():
+        raise ValueError("a reason is required")
+    with transaction.atomic():
+        locked = _lock(order)
+        if locked.status == Status.PENDING_PAYMENT:
+            release_reservation(locked.reservation_token)
+            _cancel(locked, reason=reason, actor=actor, clock=clock)
+            return None
+        if locked.status != Status.PAID:
+            raise OrderNotCancellableError("Shipped or finished orders cannot be cancelled.")
+        _cancel(locked, reason=reason, actor=actor, clock=clock)
+        return_sold_units(
+            dict(locked.items.values_list("product_id", "quantity")),
+            reference=locked.number,
+            actor=actor,
+        )
+        payment = Payment.objects.get(order=locked, status=Payment.Status.SUCCEEDED)
+    logger.info("Paid order cancelled by staff: number=%s", locked.number)
+    return payments.refund(payment.pk, gateway=gateway, clock=clock)

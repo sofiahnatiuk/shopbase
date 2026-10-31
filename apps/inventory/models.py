@@ -65,6 +65,7 @@ class StockMovement(models.Model):
         RELEASE = "release", _("Release")  # checkout cancelled, hold returned
         EXPIRE = "expire", _("Expire")  # hold ran out of time, returned
         SALE = "sale", _("Sale")  # paid: leaves the warehouse
+        RETURN = "return", _("Return")  # a sale undone (e.g. paid order cancelled before shipping)
 
     stock_item = models.ForeignKey(
         StockItem, on_delete=models.PROTECT, related_name="movements", verbose_name=_("stock item")
