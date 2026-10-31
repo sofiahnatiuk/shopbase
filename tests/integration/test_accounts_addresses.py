@@ -6,9 +6,11 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
+from django.forms import inlineformset_factory
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from apps.accounts.admin import AddressFormSet
 from apps.accounts.models import Address
 from apps.accounts.schemas import AddressCommand
 from apps.accounts.services import (
@@ -346,3 +348,44 @@ def test_admin_change_page_shows_decrypted_addresses(client, customer):
 
     assert response.status_code == 200
     assert STREET in response.content.decode()
+
+
+def address_formset(user, rows):
+    AddressFormSetClass = inlineformset_factory(
+        User, Address, formset=AddressFormSet, fields="__all__", extra=0
+    )
+    data = {"addresses-TOTAL_FORMS": str(len(rows)), "addresses-INITIAL_FORMS": str(len(rows))}
+    for index, row in enumerate(rows):
+        data.update({f"addresses-{index}-{name}": value for name, value in row.items()})
+    return AddressFormSetClass(data, instance=user)
+
+
+def address_row(address, **overrides):
+    row = {"id": address.pk, **command().model_dump(exclude={"is_default"})}
+    row.update(overrides)
+    return row
+
+
+def test_admin_inline_reports_a_second_default_instead_of_crashing(customer):
+    """Regression: two ticked defaults used to reach the database and give a 500 error."""
+    first = add_address(customer, command())
+    second = add_address(customer, command(city="Lviv"))
+
+    formset = address_formset(
+        customer, [address_row(first, is_default="on"), address_row(second, is_default="on")]
+    )
+
+    assert not formset.is_valid()
+    assert "Only one row can have" in str(formset.non_form_errors())
+    assert defaults(customer) == [first.pk]
+
+
+def test_admin_inline_can_move_the_default(customer):
+    first = add_address(customer, command())
+    second = add_address(customer, command(city="Lviv"))
+
+    formset = address_formset(customer, [address_row(second, is_default="on"), address_row(first)])
+    assert formset.is_valid(), formset.errors
+    formset.save()
+
+    assert defaults(customer) == [second.pk]

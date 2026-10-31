@@ -1,9 +1,13 @@
 from django.contrib import admin, messages
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from .models import Category, Product
+from apps.common.admin import SingleFlagInlineFormSet
+
+from .forms import ProductImageForm
+from .models import Category, Product, ProductImage
 
 
 @admin.register(Category)
@@ -12,6 +16,25 @@ class CategoryAdmin(admin.ModelAdmin):
     list_select_related = ("parent",)
     search_fields = ("name", "slug")
     autocomplete_fields = ("parent",)
+
+
+class ProductImageFormSet(SingleFlagInlineFormSet):
+    flag_field = "is_primary"
+
+
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    form = ProductImageForm
+    formset = ProductImageFormSet
+    extra = 1
+    readonly_fields = ("preview",)
+    fields = ("preview", "image", "alt_text", "position", "is_primary")
+
+    @admin.display(description=_("Preview"))
+    def preview(self, obj):
+        if not obj.image:
+            return "-"
+        return format_html('<img src="{}" alt="" style="max-height: 80px">', obj.image.url)
 
 
 @admin.register(Product)
@@ -23,6 +46,7 @@ class ProductAdmin(admin.ModelAdmin):
     autocomplete_fields = ("category",)
     readonly_fields = ("created_at", "updated_at")
     actions = ("activate", "deactivate")
+    inlines = (ProductImageInline,)
 
     def has_delete_permission(self, request, obj=None):
         # Products are never deleted (orders will refer to them); deactivate instead.

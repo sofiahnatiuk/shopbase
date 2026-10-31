@@ -16,6 +16,11 @@
     <ul class="product-list">
       {% for product in page %}
         <li>
+          {% with image=product.main_image %}
+            {% if image %}
+              <img src="{{ image.image.url }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ image.alt_text|default:product.name }}" loading="lazy">
+            {% endif %}
+          {% endwith %}
           <a href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a>
           <span>{{ product.category.name }}</span>
           <span>{{ product.price|money }}</span>

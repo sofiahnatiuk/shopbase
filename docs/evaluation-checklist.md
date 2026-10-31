@@ -11,24 +11,24 @@ exists. Update this file whenever a feature step finishes.
 | 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree | Partial | Recursive CTEs (parameterised raw SQL) in `apps/catalog/selectors.py`: all subcategories of a category (category filter) and the path to the top (breadcrumbs, loop check on save), with a depth limit so bad data cannot loop forever. Report `text()` queries pending. |
 | 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock | Not started | |
 | 5 | Structure changes + migrations | reversible `RunSQL` migrations | Not started | |
-| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails, phone numbers or streets (tested). Phone numbers and address street lines are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw columns to prove they hold tokens, check rotation and that errors never echo stored values or keys. Customers can only reach their own addresses (other ids give 404, tested). Log-redaction filter pending. |
+| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails, phone numbers or streets (tested). Phone numbers and address street lines are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw columns to prove they hold tokens, check rotation and that errors never echo stored values or keys. Customers can only reach their own addresses (other ids give 404, tested). Uploaded images are re-encoded, which strips EXIF metadata such as GPS location (tested), and stored under random names, never the uploaded name. Log-redaction filter pending. |
 | 7 | CSS styling | `static/css/` | Not started | |
 | 8 | Overflow handling | admin order tables, long names, sticky headers | Not started | |
 | 9 | Box model | layout system documented in `docs/` | Not started | |
-| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration, profile and addresses are checked at form level (HTTP input), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`, `AddressCommand`: stripping, lengths, shipping countries) and in the database (unique email, CHECK on profile language, one default address per user). Domain rule: a customer with addresses always has exactly one default. Valid and invalid cases are tested. Product, checkout and import validation pending. |
+| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration, profile and addresses are checked at form level (HTTP input), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`, `AddressCommand`) and in the database (unique email, CHECK on profile language, one default address per user, positive prices, one main image per product). Image uploads are checked by content, not file name: size, pixel count (decompression bombs), format. Admin inlines report a second default address / main image as a form error (`SingleFlagInlineFormSet`). Checkout and import validation pending. |
 | 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` | Partial | `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone from the session: no query per request (`django_assert_num_queries(0)`), unknown names fall back to UTC. `RequestIdMiddleware` pending. |
 | 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()`, email login form, profile form (`clean_phone` normalisation), address form (prefilled from the model, default checkbox locked once an address is the default), admin user forms with profile and address inlines. Checkout and product forms pending. |
 | 13 | Custom exceptions | `apps/common/exceptions.py` | Partial | `ShopBaseError` base and `EmailAlreadyRegisteredError`, raised by the registration service and handled in the view. Stock, payment and status errors pending. |
-| 14 | File management | `infrastructure/storage` | Not started | |
+| 14 | File management | `infrastructure/storage` | Partial | `infrastructure/storage/images.py`: uploads are size-limited, opened by content (JPEG/PNG/WebP only), checked for pixel count before decoding, rotated per EXIF orientation, scaled to at most 2000 px, re-encoded as WebP and named with a UUID. Files go through Django's storage API (media volume; `InMemoryStorage` in tests). Old files are deleted only after the database change commits (`transaction.on_commit`), on row delete (signal, also covers cascades) and on file replacement; a rolled-back delete keeps the file (tested). Import file uploads pending. |
 | 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz | Partial | `USE_TZ=True`, UTC storage (tested). Per-customer timezone (IANA names via `zoneinfo`) applied by `TimezoneMiddleware`; the account page shows `date_joined` in it (tested across a date boundary). `Clock`, reservation expiry and report ranges pending. |
 | 16 | Math / Decimal | `apps/common/money.py` | Partial | `apps/common/money.py`: `to_money()` rounds to cents with `ROUND_HALF_UP` and refuses floats; `format_money()` and the `money` template filter show prices in the shop currency with the active language's separators. Prices are `numeric(12,2)` with a CHECK `price > 0`; price filters are `Decimal` end to end. Order pricing pending. |
 | 17 | SQL aggregation | `reports` | Not started | |
-| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Partial | Account page loads all addresses in one query (count is the same for 1 and 5 addresses). Product search runs as one query with `select_related("category")` (`django_assert_num_queries(1)` for 10 products); the product list page stays within 3 queries; breadcrumbs are one recursive query. `TimezoneMiddleware` makes no queries. Order selectors pending. |
+| 18 | N+1 prevention | selectors + `assertNumQueries` tests | Partial | Account page loads all addresses in one query (count is the same for 1 and 5 addresses). Product search: one query with `select_related("category")` plus one `prefetch_related("images")` query for the whole page (`django_assert_num_queries(2)` for 10 products); the list page stays within 4 queries with images; breadcrumbs are one recursive query. `TimezoneMiddleware` makes no queries. Order selectors pending. |
 | 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` | Not started | |
 | 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) | Not started | |
 | 21 | SQLAlchemy engine | `infrastructure/database/engine.py` | Not started | |
 | 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common`, `accounts` and `catalog`. `common` stays independent: `TimezoneMiddleware` only reads a session key that `accounts` writes. `catalog` reads are in `selectors.py` (first app with one). |
-| 23 | Test isolation | fakes: gateway, clock, storage; dependency injection | Not started | `tests/fakes/` package exists; the health-check test mocks the DB connection. |
+| 23 | Test isolation | fakes: gateway, clock, storage; dependency injection | Partial | `tests/fakes/` has in-memory image uploads; tests use Django's `InMemoryStorage` (set in `config.settings.test`), so nothing is written to disk. Encryption keys are generated per run. The health-check test mocks the DB connection. Gateway and clock fakes pending. |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs | Not started | |
 | 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` | Partial | `LANGUAGES`, `LOCALE_PATHS`, `locale/{en,uk}` and translatable model labels. Templates and forms mark strings for translation. No catalogs or `LocaleMiddleware` yet. |
 
@@ -128,3 +128,30 @@ dev image against the Compose `db` service, as above.
 Found while testing: PostgreSQL's text parser splits a SKU such as `TEA-1` into `tea` and `-1`.
 Search input is split the same way, so SKU searches still find the product (tested); a SKU
 search can also match products that merely contain both parts.
+
+Step 3.3b (storage and product images), run on 2026-10-31 by Claude in the dev image against the
+Compose `db` service, as above.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` | Pass ("No changes detected") |
+| `python manage.py migrate` applies `catalog.0002_product_image` | Pass. Also reversed (`migrate catalog 0001`) and re-applied. SQL includes `CREATE UNIQUE INDEX catalog_productimage_one_primary ON catalog_productimage (product_id) WHERE is_primary` |
+| `python manage.py check` | Pass (no issues) |
+| `pytest` | Pass: 335 passed (34 new: `test_prepare_image`, `test_catalog_images`, admin inline tests in `test_accounts_addresses`) |
+| `ruff check .` / `ruff format --check .` | Pass (86 files) |
+| `docker build --target prod .` (Pillow added) | Pass; `collectstatic` ran |
+| Manual: upload images in the admin, view them on the product pages | Not run. Covered by `test_catalog_images` |
+
+Lock files: only `pillow==13.0.0` was added.
+
+**Bug found in Step 3.2b and fixed here:** ticking two default addresses in the admin's address
+inline gave a 500 error (`IntegrityError`). Django does not check conditional unique constraints
+across the forms of an inline formset, so the earlier admin comment (and the 3.2b test, which
+called `validate_constraints()` directly) were wrong. Fixed by `apps/common/admin.py`
+`SingleFlagInlineFormSet`, used for both the address and the product-image inlines: it reports a
+second flag as a form error and clears the old flag before saving. The new tests were checked to
+fail with the fix disabled (4 of 5 fail; the fifth covers a case that already worked).
+
+Open item: in production nothing serves `/media/` yet. Django serves media only with `DEBUG=True`;
+production needs a web server (or object storage) in front of the media volume. To be settled
+with the deployment/polish step.

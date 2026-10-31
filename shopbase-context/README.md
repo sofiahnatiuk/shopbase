@@ -16,7 +16,8 @@ account page, an editable customer profile (phone number, preferred language, ti
 address book with one default address. Emails are case-insensitive (enforced by a database
 constraint). Phone numbers and street lines are encrypted in the database. Dates and times are
 shown in each customer's own timezone. The catalog has a category tree and products with
-full-text search (PostgreSQL), filters by category and price, sorting and pagination. The
+images, full-text search (PostgreSQL), filters by category and price, sorting and pagination.
+Uploaded images are checked, stripped of metadata and stored as WebP. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |
@@ -166,3 +167,7 @@ docker build --target prod -t shopbase .
 The image runs gunicorn as a non-root user with static files collected and served by WhiteNoise.
 Provide configuration through environment variables; it is intended to run behind a TLS-terminating
 reverse proxy (set `TRUST_FORWARDED_PROTO=true` in that case).
+
+Uploaded media (product images) live on the `media_data` volume. Django serves them only in
+development (`DEBUG=True`); in production the reverse proxy must serve `/media/` from that
+volume. This is not set up yet.

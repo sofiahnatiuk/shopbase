@@ -11,3 +11,5 @@ whitenoise>=6.8,<7
 gunicorn>=23
 # Fernet encryption for sensitive columns (decision D18).
 cryptography>=44
+# Image uploads: Django's ImageField needs it; also used to check and re-encode images.
+Pillow>=11

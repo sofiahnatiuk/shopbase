@@ -170,12 +170,13 @@ def test_equal_prices_have_a_stable_order(make_product):
     assert first == second == [f"Same {number}" for number in range(5)]
 
 
-def test_listing_costs_one_query_however_many_products(
+def test_listing_costs_two_queries_however_many_products(
     tree, make_product, django_assert_num_queries
 ):
     for number in range(10):
         make_product(name=f"Tea {number}", category=tree["green"])
 
-    with django_assert_num_queries(1):
-        # Touching the category of every row must not trigger extra queries (N+1).
-        [product.category.name for product in search_products(ProductQuery())]
+    # One for the products with their categories, one for all their images.
+    with django_assert_num_queries(2):
+        # Touching the category and image of every row must not trigger extra queries (N+1).
+        [(p.category.name, p.main_image) for p in search_products(ProductQuery())]

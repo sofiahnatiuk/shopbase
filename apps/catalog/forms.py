@@ -4,7 +4,9 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from .models import Category
+from infrastructure.storage.images import InvalidImageError, prepare_image
+
+from .models import Category, ProductImage
 from .schemas import ProductQuery, ProductSort
 
 
@@ -66,3 +68,20 @@ class ProductFilterForm(forms.Form):
             max_price=data["max_price"],
             sort=data["sort"] or None,
         )
+
+
+class ProductImageForm(forms.ModelForm):
+    """Admin form for product images: every new upload is checked and re-encoded."""
+
+    class Meta:
+        model = ProductImage
+        fields = ("image", "alt_text", "position", "is_primary")
+
+    def clean_image(self):
+        image = self.cleaned_data["image"]
+        if "image" in self.changed_data and image:
+            try:
+                return prepare_image(image)
+            except InvalidImageError as error:
+                raise ValidationError(error.message, code="invalid_image") from None
+        return image

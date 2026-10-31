@@ -58,10 +58,13 @@ def category_ancestor_ids(category_id: int) -> set[int]:
 def search_products(query: ProductQuery) -> QuerySet[Product]:
     """Active products matching the query, in the requested order.
 
-    The category is loaded in the same query (``select_related``), so listing a page
-    of products costs one query however many products it shows.
+    The category is loaded in the same query (``select_related``) and the images in one
+    extra query for the whole page (``prefetch_related``), so the number of queries does
+    not grow with the number of products shown.
     """
-    products = Product.objects.filter(is_active=True).select_related("category")
+    products = (
+        Product.objects.filter(is_active=True).select_related("category").prefetch_related("images")
+    )
 
     if query.category_id is not None:
         products = products.filter(category_id__in=category_descendant_ids(query.category_id))

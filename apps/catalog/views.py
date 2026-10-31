@@ -29,7 +29,9 @@ class ProductListView(View):
 class ProductDetailView(View):
     def get(self, request, slug):
         product = get_object_or_404(
-            Product.objects.select_related("category"), slug=slug, is_active=True
+            Product.objects.select_related("category").prefetch_related("images"),
+            slug=slug,
+            is_active=True,
         )
         context = {"product": product, "breadcrumbs": category_path(product.category_id)}
         return render(request, "catalog/product_detail.html", context)

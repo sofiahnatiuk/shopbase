@@ -82,8 +82,8 @@ def test_list_query_count_does_not_grow_with_products(
     for number in range(PRODUCTS_PER_PAGE):
         make_product(name=f"Tea {number}", category=tea)
 
-    # Session/auth (anonymous: none), category choices, count, page of products.
-    with django_assert_max_num_queries(3):
+    # Session/auth (anonymous: none), category choices, count, page of products, images.
+    with django_assert_max_num_queries(4):
         client.get(list_url())
 
 

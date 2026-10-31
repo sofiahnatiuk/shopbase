@@ -11,7 +11,7 @@ in `CLAUDE.md` section 8 and `docs/evaluation-checklist.md`.
 config/            Django project: settings/{env,base,dev,test,prod}.py, urls, wsgi, asgi
 apps/              Business apps (modular monolith, one PostgreSQL database)
 infrastructure/    database/ (SQLAlchemy engine, sql/*.sql), payments/ (mock gateways + factory),
-                   storage/ (file storage)  -- created with the first feature that needs them
+                   storage/ (image checks and re-encoding; done)  -- others created when first needed
 templates/ static/ locale/{en,uk}/
 tests/             unit/ (no DB), integration/ (PostgreSQL), functional/, fakes/ (test doubles)
 docs/              this file, evaluation-checklist.md, MkDocs sources (planned)
@@ -82,8 +82,15 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   only, no prefix matching.
 - Slugs (D21): generated from the name when left empty, keep Cyrillic letters (`allow_unicode`), fall
   back to the SKU, numbered on collision (`-2`, `-3`), and do not change when the product is renamed.
-- `ProductImage` *(planned, Step 3.3b)*: product FK, file path, alt text, position, `is_primary`
-  (partial unique index: one primary per product).
+- `ProductImage` *(done)*: product FK (CASCADE), image (WebP under `products/<uuid>.webp`), width and
+  height (filled by Django, used in `<img width height>`), alt text, position, `is_primary` (partial
+  `UniqueConstraint`: one main image per product). `Product.main_image` is the main image, else the first
+  by position. Uploads go through `infrastructure.storage.images.prepare_image()` (size, pixel and format
+  checks; EXIF orientation applied, metadata stripped, scaled to 2000 px). Files are deleted only after
+  commit (`post_delete` signal, and on replacement in `save()`).
+- Admin inlines with a single flag per parent (default address, main image) use
+  `apps.common.admin.SingleFlagInlineFormSet`: Django does not validate conditional unique constraints
+  across inline forms, so the formset checks and moves the flag itself.
 - Storefront: `/products/` (GET filters: `q`, `category` slug incl. subcategories, `min_price`,
   `max_price`, `sort`; 24 per page) and `/products/<slug>/` with breadcrumbs. Filters go through
   `ProductFilterForm` -> `ProductQuery` (Pydantic) -> `search_products()` (D17).
@@ -171,7 +178,7 @@ stock, rendered on staff-only pages.
 2. Accounts part 2a (profile, field encryption, `TimezoneMiddleware`): done
    Accounts part 2b (addresses with encrypted street lines, one default address per user): done
 3. Catalog part a (categories, products, search, storefront): done
-   Catalog part b (storage and product images)
+   Catalog part b (storage and product images): done
    Storefront styling (CSS, checklist items 7-9), after images
 4. Inventory
 5. Cart

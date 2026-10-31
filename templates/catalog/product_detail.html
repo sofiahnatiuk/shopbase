@@ -12,6 +12,9 @@
   </nav>
 
   <h1>{{ product.name }}</h1>
+  {% for image in product.images.all %}
+    <img src="{{ image.image.url }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ image.alt_text|default:product.name }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+  {% endfor %}
   <p>{{ product.price|money }}</p>
   <p>{% translate "SKU" %}: {{ product.sku }}</p>
   {{ product.description|linebreaks }}
