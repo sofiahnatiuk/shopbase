@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+#
+# Stages:
+#   base  - Python + pinned runtime dependencies (installed with hash checking)
+#   dev   - base + test tooling; used by docker-compose.yml (source is bind-mounted)
+#   prod  - base + application code + collected static files, runs gunicorn as non-root
+#
+# Build requirements/*.txt first (see README, "Updating dependencies").
+
+FROM python:3.12-slim-bookworm AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+RUN useradd --create-home --uid 1000 app
+
+COPY requirements/base.txt requirements/base.txt
+RUN pip install --require-hashes -r requirements/base.txt
+
+
+FROM base AS dev
+
+COPY requirements/dev.txt requirements/dev.txt
+RUN pip install --require-hashes -r requirements/dev.txt
+
+COPY . .
+USER app
+EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+
+FROM base AS prod
+
+COPY . .
+
+# collectstatic only needs the settings to import; these values are build-time
+# placeholders and are not kept as runtime configuration.
+RUN SECRET_KEY=build-time-placeholder-not-a-secret \
+    POSTGRES_PASSWORD=build-time-placeholder \
+    ALLOWED_HOSTS=localhost \
+    DJANGO_SETTINGS_MODULE=config.settings.prod \
+    python manage.py collectstatic --noinput \
+ && mkdir -p /app/media \
+ && chown -R app:app /app/media /app/staticfiles
+
+USER app
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]

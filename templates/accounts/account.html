@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My account" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <h1>{% translate "My account" %}</h1>
+  <dl>
+    <dt>{% translate "Email address" %}</dt>
+    <dd>{{ user.email }}</dd>
+    {% if user.first_name or user.last_name %}
+      <dt>{% translate "Name" %}</dt>
+      <dd>{{ user.first_name }} {{ user.last_name }}</dd>
+    {% endif %}
+  </dl>
+{% endblock %}

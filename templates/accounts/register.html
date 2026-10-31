@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Create an account" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <h1>{% translate "Create an account" %}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">{% translate "Register" %}</button>
+  </form>
+  <p>{% translate "Already have an account?" %} <a href="{% url 'accounts:login' %}">{% translate "Log in" %}</a></p>
+{% endblock %}

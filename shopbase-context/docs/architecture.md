@@ -1,0 +1,156 @@
+# ShopBase architecture
+
+Reference for the design agreed in Step 1. `CLAUDE.md` holds the rules and the decision list (D1-D20);
+this file holds the detail behind them. If the code and this file disagree, flag it and fix whichever
+is wrong in the same change. Planned items are marked *(planned)*; the current status of each step is
+in `CLAUDE.md` section 8 and `docs/evaluation-checklist.md`.
+
+## 1. Layout
+
+```
+config/            Django project: settings/{env,base,dev,test,prod}.py, urls, wsgi, asgi
+apps/              Business apps (modular monolith, one PostgreSQL database)
+infrastructure/    database/ (SQLAlchemy engine, sql/*.sql), payments/ (mock gateways + factory),
+                   storage/ (file storage)  -- created with the first feature that needs them
+templates/ static/ locale/{en,uk}/
+tests/             unit/ (no DB), integration/ (PostgreSQL), functional/, fakes/ (test doubles)
+docs/              this file, evaluation-checklist.md, MkDocs sources (planned)
+requirements/      *.in (direct deps) + compiled hashed *.txt
+```
+
+Each app follows the same shape: `models.py`, `services.py` (writes, business rules), `selectors.py`
+(complex reads), `forms.py`, `schemas.py` (Pydantic), `exceptions.py`, `views.py` (thin), `urls.py`,
+`admin.py`. Create only the files an app actually needs.
+
+## 2. Apps and responsibilities
+
+| App | Responsibility | Status |
+|---|---|---|
+| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError` |
+| `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout |
+| `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | planned |
+| `inventory` | Stock quantities, reservations, stock-movement ledger | planned |
+| `cart` | Cart and cart items, availability validation | planned |
+| `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | planned |
+| `payments` | `Payment` records, `PaymentService`, gateway selection | planned |
+| `shipping` | Delivery info snapshot, shipment status | planned |
+| `imports` | CSV/JSON product import with row-level validation and error report | planned |
+| `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
+
+## 3. Dependency rules (no cycles)
+
+```
+common  <-  accounts, catalog  <-  inventory  <-  cart
+payments, shipping: leaf services; they never import orders code (FK to orders by string label)
+orders: orchestrates checkout (inventory + payments + shipping + cart)
+reports: reads the database only through SQLAlchemy, imports no other app's code
+imports: calls catalog / inventory services
+```
+
+Public interface of an app = its `services.py` and `selectors.py`. Other apps do not reach into its
+models for writes. `inventory` never imports `orders`; reservations are linked to orders by a
+`token` UUID stored on the order (D8).
+
+## 4. Entities
+
+Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps are `timestamptz`
+(stored in UTC).
+
+**accounts**
+- `User` *(done)*: email (unique, case-insensitive via `UniqueConstraint(Lower("email"))`), first_name,
+  last_name, is_staff, is_active, date_joined. `USERNAME_FIELD = "email"`.
+- `CustomerProfile` *(planned)*: 1:1 User; phone (encrypted, D18), preferred language, timezone.
+- `Address` *(planned)*: User FK; recipient, address lines (encrypted, D18), city, postal code,
+  country, `is_default`.
+
+**catalog** *(planned)*
+- `Category`: name, slug, nullable parent.
+- `Product`: sku (unique), name, slug, description, price, category FK, `is_active` (deactivate, never delete).
+- `ProductImage`: product FK, file path, alt text, position, `is_primary` (partial unique index: one primary per product).
+
+**inventory** *(planned)*
+- `StockItem`: 1:1 Product; `on_hand`, `reserved`. CHECK `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand`.
+- `StockMovement`: append-only ledger (delta, reason, reference, actor, created_at).
+- `Reservation`: `token` UUID, product, quantity, status ACTIVE / COMMITTED / RELEASED / EXPIRED, `expires_at`.
+
+**cart** *(planned)*
+- `Cart`: user FK, one active cart per user (cart requires login, D9).
+- `CartItem`: cart, product, quantity > 0, unique per (cart, product). Prices are read live, not stored.
+
+**orders** *(planned)*
+- `Order`: public number, user FK (PROTECT), status, subtotal, discount_total, total, coupon code snapshot,
+  `reservation_token`, placed_at, paid_at. The status set and transition table are designed in the
+  orders step (not yet decided beyond PENDING_PAYMENT and PAID).
+- `OrderItem`: order, product FK, **product_name, sku, unit_price snapshots**, quantity, line_total.
+- `OrderStatusHistory`: every status change.
+- `Coupon`: code, type (percent / fixed), value, validity window, active.
+
+**payments** *(planned)*
+- `Payment`: order FK, amount, status PENDING / SUCCEEDED / DECLINED / FAILED, gateway, scenario,
+  provider reference, unique idempotency key, failure code. No card data, ever.
+
+**shipping** *(planned)*
+- `Shipment`: order 1:1; recipient and address snapshot, status PENDING / PACKED / SHIPPED / DELIVERED /
+  CANCELLED, tracking number, shipped_at, delivered_at.
+
+**imports** *(planned)*
+- `ImportJob`: type, file name, status, counters, JSON error report, created_by.
+
+## 5. Workflows
+
+**Checkout** (three phases, so the gateway call never holds database locks):
+
+1. *Atomic transaction A.* Validate the cart. Lock the `StockItem` rows with `select_for_update()` in
+   product-id order (prevents deadlocks). Check available stock (`on_hand - reserved`), create
+   reservations and RESERVE movements. Price the order (Decimal + discount strategies). Create Order,
+   OrderItems (snapshots), Shipment and a PENDING Payment. Commit.
+2. *Gateway call, outside any transaction.* `PaymentService` calls the selected `PaymentGateway`.
+3. *Atomic transaction B.* Record the result.
+   - Success: Payment SUCCEEDED, reservations COMMITTED (`on_hand` and `reserved` both drop, SALE
+     movement), Order PAID, cart cleared.
+   - Decline: Payment DECLINED, order stays PENDING_PAYMENT with its reservation; the customer may retry
+     until expiry (D11).
+   - Expiry: management command `release_expired_reservations` cancels unpaid orders and releases stock.
+
+`payments` never changes order status: it returns a `PaymentResult` and `orders` decides. Order status
+changes go through an explicit transition table (`InvalidStatusTransition`) and are recorded in
+`OrderStatusHistory`. Payment calls carry an idempotency key.
+
+**Import:** upload a file, stream it row by row, validate each row with a Pydantic model, upsert valid
+rows via catalog services, collect failures in the job's error report. One bad row does not abort the file.
+
+**Reporting:** SQLAlchemy Core engine (read-only), SQL aggregation for daily sales, top products and low
+stock, rendered on staff-only pages.
+
+## 6. Cross-cutting conventions
+
+- **Validation boundary (D17):** Django forms validate HTTP input and build a Pydantic command; services
+  accept only the command. Database constraints are the last line of defence.
+- **Errors (D20):** `ShopBaseError` in `apps/common/exceptions.py`; each app raises its own subclasses
+  from its own `exceptions.py`. Views catch the specific error and turn it into a form error or message.
+- **Schema (D5, D19):** Django migrations own the whole schema. Use native constraints and indexes when
+  Django can express the rule; use reversible `RunSQL` only for what it cannot. SQLAlchemy never creates tables.
+- **Concurrency (D7):** pessimistic row locks in a fixed order plus CHECK constraints as a backstop.
+- **Time:** `USE_TZ=True`, UTC storage; a `Clock` abstraction so tests can control "now" *(planned)*.
+- **Privacy:** log ids, never emails or other personal data; secrets are `SecretStr`; sensitive columns
+  are encrypted with Fernet keys (D18).
+- **i18n (D15):** mark all UI strings, validation messages and emails; English + Ukrainian; product content
+  stays single-language. Compiling `.po` files needs GNU gettext (`msgfmt`) installed.
+- **Tests:** PostgreSQL for anything touching the database. External boundaries (payment gateway, clock,
+  storage) are replaced with fakes from `tests/fakes/` via dependency injection.
+
+## 7. Implementation order (Step 3)
+
+1. Accounts part 1 (registration, login, logout): done
+2. Accounts part 2 (profile, addresses, encryption, `TimezoneMiddleware`)
+3. Catalog and storage
+4. Inventory
+5. Cart
+6. Pricing, orders and checkout
+7. Payments
+8. Shipping and admin
+9. Imports
+10. Reports
+11. Docs and polish
+
+Each slice ships with tests, an updated evaluation checklist and an updated `CLAUDE.md` status.

@@ -1,0 +1,142 @@
+# ShopBase: project instructions for Claude
+
+Read this file at the start of every session. It is the source of truth for scope, rules and confirmed decisions. If the code and this file disagree, stop and flag it. Do not silently pick one.
+
+**Session start (do this before changing anything):**
+1. Read this file, then `docs/architecture.md` (entities, workflows, reasoning) and `docs/evaluation-checklist.md` (what is done and what is verified).
+2. Check `git status` and `git log -10 --oneline` to see what changed since the status in section 8 was written.
+3. Say in two or three sentences where the project stands and what you propose to do next. Wait for a go-ahead if the next step is not already clear from section 8.
+
+Do not rely on any earlier chat. Anything decided in conversation that is not written in these files must be added to them before the session ends, or it is lost.
+
+## 1. Purpose
+
+ShopBase is a small, realistic Django e-commerce app (physical products). It is a non-commercial, single-developer pet project whose goal is to demonstrate Python backend skills in a technical evaluation (Junior+ to Middle). Every technology and feature must have a practical purpose in the app. Never add code only to tick a checklist item.
+
+## 2. Stack
+
+Python 3.12, Django 5.2 LTS, PostgreSQL, psycopg 3, Django ORM (normal operations), raw SQL (selected operations, constraints, indexes, structure changes), SQLAlchemy Core with `create_engine()` (reporting only), Pydantic (+ pydantic-settings), HTML/CSS/Django templates, Docker + Docker Compose, pytest + pytest-django. All dependency versions pinned (`requirements/*.in` compiled to hashed `.txt`).
+
+## 3. Working rules
+
+- Work incrementally. Never generate large amounts of code before the design is agreed. One logical feature (or small related group) at a time.
+- For each task: (1) explain what and why, (2) list affected files/modules, (3) implement, (4) add tests, (5) explain important decisions, (6) update docs and the evaluation checklist.
+- Do not modify unrelated files. Avoid rewrites of finished components; if an architectural change is needed, explain the reason and impact first.
+- Clean, readable PEP 8 / Django-conventional code. Prefer simple solutions; no unnecessary abstractions or patterns. Do not invent requirements or silently omit any.
+- No deprecated APIs or outdated practices.
+- SQL is always parameterized; never build SQL with string interpolation/f-strings.
+- Never commit secrets. Configuration comes from the environment (`.env.example` is committed, `.env` is not).
+- Meaningful error handling and logging. Explain non-obvious code.
+- When there are several options, give a short trade-off summary and recommend one.
+- Keep README and docs consistent with the actual implementation.
+- Timezone-aware datetimes only; store UTC (`USE_TZ=True`, `TIME_ZONE="UTC"`).
+- Money is `Decimal` everywhere (`numeric(12,2)`), never float. One currency, set in settings.
+- No real payment providers; never collect or store card data.
+
+## 4. Structure
+
+```
+config/                 Django project (settings/{base,dev,test,prod}.py, urls, wsgi, asgi)
+apps/                   common, accounts, catalog, inventory, cart, orders, payments, shipping, imports, reports
+infrastructure/         database/ (SQLAlchemy engine, sql/*.sql), payments/ (mock gateways, factory), storage/
+templates/ static/ locale/{en,uk}/ tests/{unit,integration,functional,fakes}/ docs/ requirements/
+```
+
+Each app: `models.py`, `services.py` (writes + business rules), `selectors.py` (complex reads), `forms.py`, `schemas.py` (Pydantic), `views.py` (thin), `urls.py`, `admin.py`.
+
+Dependency direction (no cycles):
+
+```
+common <- accounts, catalog <- inventory <- cart
+payments, shipping: leaf services, do not import orders code (FK to orders by string only)
+orders: orchestrates checkout (inventory + payments + shipping + cart)
+reports: reads DB only via SQLAlchemy, imports no other app's code
+imports: calls catalog/inventory services
+```
+
+## 5. Confirmed decisions (D1-D17)
+
+- D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
+- D2 Custom `User` model (email login) from the very first migration.
+- D3 Typed settings via `pydantic-settings`; split settings modules.
+- D4 Business apps live in `apps/` (labels stay short, e.g. `catalog`); project package is `config/`.
+- D5 Django migrations own the whole schema (raw SQL via reversible `RunSQL`). SQLAlchemy is read-only, used only by `reports`; it never creates tables.
+- D6 Decimal money, single currency from settings.
+- D7 Stock concurrency: `select_for_update()` ordered by product id + DB CHECK constraints as backstop.
+- D8 Reservations are decoupled from orders via `Order.reservation_token` (UUID). `inventory` never imports `orders`.
+- D9 Cart requires login (no guest cart).
+- D10 Admin = customized Django admin + custom staff-only report views.
+- D11 Declined payment keeps the reservation; customer may retry until expiry. A management command `release_expired_reservations` cancels unpaid orders and releases stock.
+- D12 Product search: PostgreSQL full-text search (`simple` config) with GIN index created by raw-SQL migration.
+- D13 Docs: MkDocs Material + mkdocstrings. Optional small read-only API with Django Ninja later, only after core features are done.
+- D14 Dependencies: `requirements/*.in` compiled with pip-tools (or `uv pip compile`) to pinned, hashed `.txt`.
+- D15 i18n covers UI strings, validation messages and emails (English + Ukrainian, incl. Ukrainian plural forms). Product content stays single-language.
+- D16 Static via WhiteNoise in the container; media on a Docker volume behind the storage abstraction.
+- D17 Forms validate HTTP input, then build a Pydantic command object (e.g. `CheckoutCommand`) that services accept. No triple validation.
+- D18 (already present in `config/settings/env.py`; recorded here from its code comment, please confirm) Sensitive columns (phone, street address) are encrypted with Fernet keys from `FIELD_ENCRYPTION_KEYS` (comma-separated; first key encrypts, all keys decrypt, rotate by prepending a new key).
+- D19 Prefer native Django constraints and indexes (`UniqueConstraint`, `CheckConstraint`, `GinIndex`) when they express the rule. Use reversible `RunSQL` only for what the ORM cannot (reporting views, triggers, special index expressions). Applied: `User` has `UniqueConstraint(Lower("email"))`.
+- D20 Exceptions: base class `ShopBaseError` in `apps/common/exceptions.py`; each app keeps its specific errors in its own `exceptions.py`.
+
+## 6. Core workflows (summary)
+
+Checkout, three phases so the gateway call never holds DB locks:
+1. Atomic: validate cart, lock StockItems (ordered), check availability, create reservations + RESERVE movements, price order (Decimal + discount strategies), create Order/OrderItems (name, sku, price snapshots)/Shipment/PENDING Payment.
+2. Outside any transaction: `PaymentService` calls the selected `PaymentGateway`.
+3. Atomic: record result. Success -> Payment SUCCEEDED, reservations COMMITTED (SALE movement), Order PAID, cart cleared. Decline -> Payment DECLINED, order stays PENDING_PAYMENT (retry until expiry).
+
+`payments` never changes order status; it returns a `PaymentResult` and `orders` decides. Order status changes go through an explicit transition table (`InvalidStatusTransition`) and are recorded in `OrderStatusHistory`. Payment calls use an idempotency key.
+
+## 7. Evaluation checklist: where each competency lives
+
+| # | Competency | Location |
+|---|---|---|
+| 1 | Docker, pinned deps | Dockerfile, compose, `requirements/` |
+| 2 | Raw SQL objects | `RunSQL` migrations: CHECKs, partial unique index, GIN index, reporting view |
+| 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree |
+| 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock |
+| 5 | Structure changes + migrations | reversible `RunSQL` migrations |
+| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies |
+| 7 | CSS styling | `static/css/` |
+| 8 | Overflow handling | admin order tables, long names, sticky headers |
+| 9 | Box model | layout system documented in `docs/` |
+| 10 | Validation | forms + Pydantic + domain rules + tests |
+| 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` |
+| 12 | Django forms | registration, address, checkout, product forms |
+| 13 | Custom exceptions | `apps/common/exceptions.py` |
+| 14 | File management | `infrastructure/storage` |
+| 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz |
+| 16 | Math / Decimal | `apps/common/money.py` |
+| 17 | SQL aggregation | `reports` |
+| 18 | N+1 prevention | selectors + `assertNumQueries` tests |
+| 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` |
+| 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) |
+| 21 | SQLAlchemy engine | `infrastructure/database/engine.py` |
+| 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces |
+| 23 | Test isolation | fakes: gateway, clock, storage; dependency injection |
+| 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs |
+| 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` |
+
+Mark each item done in `docs/evaluation-checklist.md` (created in Step 2) as it is implemented and tested.
+
+## 8. Roadmap and status
+
+Step 1 Architecture and planning: DONE (decisions above confirmed).
+Step 2 Foundation: DONE (skeleton, Docker/Compose, pinned hashed deps, env-based settings via pydantic-settings, PostgreSQL connection, custom email-login User + initial migration, /health/ endpoint, README, evaluation checklist). Verified by the developer on their machine, 2026-10-31.
+Step 3.1 Accounts part 1 (registration, login, logout, account page, case-insensitive email constraint): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate`, `pytest` (120 passed), `ruff check`, `ruff format --check` all pass. Fixed during verification: accounts URLs and login/logout redirect settings were not wired in. Manual browser check not run (covered by `test_accounts_views`).
+Step 3.2 Accounts part 2: customer profile (phone, language, timezone) and addresses using D18 field encryption, plus `TimezoneMiddleware`. NEXT.
+Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
+
+Update this status section whenever a step finishes.
+
+## 9. Developer environment and process notes
+
+- The developer works on **Windows with PowerShell**. Give single-line commands: no `\` line continuations (PowerShell uses a backtick), no bash-only syntax. Docker commands run the same everywhere.
+- Lock files are compiled on Windows but installed inside a Linux image, so always compile with `--universal`:
+  `uv pip compile requirements/base.in --universal --generate-hashes --python-version 3.12 -o requirements/base.txt`
+  then `uv pip compile requirements/dev.in --universal --generate-hashes --python-version 3.12 --constraint requirements/base.txt -o requirements/dev.txt`
+- A step is **done** only when these pass locally, and the checklist's verification log records real results, never assumptions:
+  `python manage.py makemigrations --check --dry-run`, `python manage.py migrate`, `pytest`, `ruff check .` and `ruff format --check .`. If something could not be run, say so in the log.
+- PostgreSQL must be running for `pytest` (`docker compose up -d db`).
+- Process the developer asked for on every task: (1) explain what and why, (2) list affected files, (3) implement, (4) add tests, (5) explain important decisions and trade-offs with a recommendation, (6) update README, `docs/` and the checklist. Do not build several features at once.
+- The project is a hiring evaluation piece: the developer must be able to explain every line. Prefer simple, readable code over clever or abstract code, and comment non-obvious reasoning.
+- Field encryption keys (D18) and every other secret live only in `.env`, never in git.

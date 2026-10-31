@@ -1,0 +1,141 @@
+# ShopBase
+
+A small, realistic online store for physical products, built with Django and PostgreSQL.
+It is a non-commercial, single-developer project that demonstrates Python backend skills:
+modular architecture, transactional stock handling, a simulated payment flow, raw SQL and
+SQLAlchemy reporting, tests, Docker and English/Ukrainian i18n.
+
+Project rules and confirmed architectural decisions are in [`CLAUDE.md`](CLAUDE.md).
+Progress against the 25 technical competencies is tracked in
+[`docs/evaluation-checklist.md`](docs/evaluation-checklist.md).
+
+## Status
+
+Foundation (Step 2) plus the first accounts slice (Step 3.1): customer registration, login,
+logout and an account page. Emails are case-insensitive (enforced by a database constraint).
+Profile, addresses and the shop features are added one at a time.
+
+| URL | Purpose |
+|---|---|
+| `/accounts/register/` | Create an account (logs you in) |
+| `/accounts/login/` | Log in with email and password |
+| `/accounts/logout/` | Log out (POST only; the header button does this) |
+| `/accounts/` | Your account page (login required) |
+| `/health/` | Health check |
+| `/admin/` | Django admin |
+
+## Stack
+
+Python 3.12, Django 5.2 LTS, PostgreSQL 16, psycopg 3, pydantic-settings, Argon2 password
+hashing, WhiteNoise, gunicorn, pytest + pytest-django, ruff. SQLAlchemy, Pydantic schemas
+and the rest of the stack arrive with the features that need them.
+
+## Quick start with Docker
+
+1. Create a lock file for the dependencies (once; see [Updating dependencies](#updating-dependencies)).
+2. Configure the environment:
+   ```bash
+   cp .env.example .env
+   # edit .env: set SECRET_KEY and POSTGRES_PASSWORD
+   ```
+3. Start the stack:
+   ```bash
+   docker compose up --build
+   ```
+   The app runs on <http://localhost:8000>; `GET /health/` reports database connectivity and
+   the admin is at `/admin/`.
+4. Create an admin user:
+   ```bash
+   docker compose exec web python manage.py createsuperuser
+   ```
+
+## Local development without Docker for Django
+
+Run only PostgreSQL in Docker and Django in a virtualenv:
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install --require-hashes -r requirements/dev.txt
+cp .env.example .env            # POSTGRES_HOST=localhost is already the default
+docker compose up -d db
+python manage.py migrate
+python manage.py runserver
+```
+
+## Running the tests
+
+Tests use PostgreSQL (row-level locking and transactions matter later), so the database
+must be running with the credentials from `.env`:
+
+```bash
+docker compose up -d db
+pytest
+```
+
+Inside Docker: `docker compose run --rm web pytest`.
+Lint and format check: `ruff check . && ruff format --check .`
+
+## Configuration
+
+All environment-specific values are read and validated by `config/settings/env.py`
+(pydantic-settings). Real environment variables override values in `.env`. A missing or invalid
+value stops start-up with a message naming the variable.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `SECRET_KEY` | yes | | Django secret key |
+| `POSTGRES_PASSWORD` | yes | | Database password |
+| `ALLOWED_HOSTS` | prod | localhost names in dev | Comma-separated host names |
+| `CSRF_TRUSTED_ORIGINS` | no | empty | Comma-separated origins, e.g. `https://shop.example.com` |
+| `LOG_LEVEL` | no | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
+| `POSTGRES_DB` / `POSTGRES_USER` | no | `shopbase` | Database name and user |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | no | `localhost` / `5432` | Database address (Compose sets host `db`) |
+| `SHOP_CURRENCY` | no | `USD` | The single shop currency (ISO 4217, upper case) |
+| `MEDIA_ROOT` | no | `./media` | Where uploaded files are stored |
+| `SECURE_SSL_REDIRECT` | prod | `true` | Redirect HTTP to HTTPS |
+| `TRUST_FORWARDED_PROTO` | prod | `false` | Trust `X-Forwarded-Proto` from a reverse proxy |
+
+Settings modules (`DJANGO_SETTINGS_MODULE`): `config.settings.dev` (default for `manage.py`),
+`config.settings.test` (pytest), `config.settings.prod` (default for WSGI/ASGI; refuses to start
+with a development secret key or empty `ALLOWED_HOSTS`).
+
+## Updating dependencies
+
+Direct dependencies are listed in `requirements/base.in` and `requirements/dev.in`. The `.txt`
+files are fully pinned lock files with hashes, generated with
+[uv](https://docs.astral.sh/uv/) (pip-tools works the same way). Compile `base` first, because
+`dev` is constrained to its versions:
+
+```bash
+uv pip compile requirements/base.in --generate-hashes --python-version 3.12 \
+    -o requirements/base.txt
+uv pip compile requirements/dev.in --generate-hashes --python-version 3.12 \
+    --constraint requirements/base.txt -o requirements/dev.txt
+```
+
+Commit the `.txt` files. To upgrade, re-run the commands with `--upgrade`.
+
+## Project layout
+
+```
+config/          Django project: settings/{env,base,dev,test,prod}.py, urls, wsgi, asgi
+apps/            Business apps (modular monolith): common, accounts; the rest are added per feature
+templates/ static/ locale/{en,uk}/    Frontend and translations
+tests/           unit/, integration/, functional/, fakes/
+docs/            Documentation and the evaluation checklist
+requirements/    *.in (direct dependencies) and compiled, hashed *.txt
+```
+
+`infrastructure/` (SQLAlchemy engine, mock payment gateways, file storage) is created together
+with the first feature that uses it. The intended dependency direction between apps is
+described in `CLAUDE.md`.
+
+## Production image
+
+```bash
+docker build --target prod -t shopbase .
+```
+
+The image runs gunicorn as a non-root user with static files collected and served by WhiteNoise.
+Provide configuration through environment variables; it is intended to run behind a TLS-terminating
+reverse proxy (set `TRUST_FORWARDED_PROTO=true` in that case).
