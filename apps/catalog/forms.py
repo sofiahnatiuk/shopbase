@@ -58,6 +58,19 @@ class ProductFilterForm(forms.Form):
             )
         return cleaned_data
 
+    # Shown in the collapsible "More filters" panel; the search box stays visible.
+    EXTRA_FILTERS = ("category", "min_price", "max_price", "sort")
+
+    def extra_filters_in_use(self) -> bool:
+        """Whether the panel should start open: a filter in it is set or has an error.
+
+        Hiding an active filter, or an error message, behind a closed panel would leave the
+        customer wondering why the results look the way they do.
+        """
+        return any(self.data.get(name) for name in self.EXTRA_FILTERS) or any(
+            name in self.errors for name in self.EXTRA_FILTERS
+        )
+
     def to_query(self) -> ProductQuery:
         """Build the selector input. Only valid after ``is_valid()`` returned True."""
         data = self.cleaned_data

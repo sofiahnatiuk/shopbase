@@ -162,7 +162,7 @@ Step 3.3c (storefront styling), run on 2026-10-31 by Claude in the dev image aga
 | Check | Result |
 |---|---|
 | `python manage.py makemigrations --check --dry-run` / `migrate` / `check` | Pass (no model changes) |
-| `pytest` | Pass: 341 passed (6 new: `test_storefront_layout`) |
+| `pytest` | Pass: 341 passed (6 new: `test_storefront_layout`); 347 after the filters follow-up |
 | `ruff check .` / `ruff format --check .` | Pass (88 files) |
 | `docker build --target prod .` | Pass; `collectstatic` writes the hashed, compressed `main.<hash>.css` |
 | Visual check in the in-app browser, dev server with demo data | Pass after one fix, details below |
@@ -186,5 +186,10 @@ Found and fixed during the check:
   creates `/app/media` owned by `app` (as the prod stage already did). An existing empty dev volume
   must be recreated once (`docker volume rm shopbase_media_data`); this was done here.
 
-Observation, not changed: on phones the filter panel fills the first screen, so products start
-below the fold. A collapsible "Filters" panel is a possible follow-up.
+Follow-up, same day: on phones the filter panel filled the first screen, so products started
+below the fold. Category, price and sort now sit in a native `<details>` "More filters" panel; the
+search box stays visible. The panel starts open when one of its filters is set or has an error,
+and `static/js/filters.js` opens it on screens at least 60rem wide (without JavaScript it simply
+stays collapsible). Checked in the browser: at 375 px the panel is closed and the first product
+card starts at 477 px of an 812 px screen; at 1280 px the panel is open, the script loads and the
+console shows no errors. `pytest`: 347 passed (6 new); `ruff` clean.

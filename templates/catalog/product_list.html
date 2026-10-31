@@ -1,7 +1,9 @@
 {% extends "base.html" %}
-{% load i18n money %}
+{% load i18n money static %}
 
 {% block title %}{% translate "Products" %} · ShopBase{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/filters.js' %}" defer></script>{% endblock %}
 
 {% block content %}
   <div class="stack">
@@ -10,7 +12,18 @@
     <div class="catalog">
       <aside class="card" aria-label="{% translate 'Filters' %}">
         <form method="get" role="search" class="form">
-          {{ form.as_div }}
+          {{ form.non_field_errors }}
+          {{ form.q.as_field_group }}
+          {# Collapsed on phones so products are visible without scrolling; see static/js/filters.js. #}
+          <details class="filters"{% if form.extra_filters_in_use %} open{% endif %}>
+            <summary>{% translate "More filters" %}</summary>
+            <div class="form">
+              {{ form.category.as_field_group }}
+              {{ form.min_price.as_field_group }}
+              {{ form.max_price.as_field_group }}
+              {{ form.sort.as_field_group }}
+            </div>
+          </details>
           <div><button type="submit">{% translate "Show products" %}</button></div>
         </form>
       </aside>

@@ -72,7 +72,9 @@ Why:
 Padding stays with the component: a card owns the space between its border and its content.
 
 The few exceptions are commented in the CSS, for example `margin-top: auto` on the price in a
-product card, which pushes it to the bottom so prices line up across cards of different heights.
+product card, which pushes it to the bottom so prices line up across cards of different heights,
+and the bottom margin under the "More filters" summary (a `<details>` summary is not a flex item
+of its panel, so `gap` cannot space it).
 
 ## 4. Layout primitives
 
@@ -90,6 +92,11 @@ has a minimum of the content's own width, so one long word could stretch the col
 
 Layouts are mobile first: the base rules are for phones, and `min-width` media queries add the
 wider arrangements.
+
+On the product list, category, price and sort sit in a native `<details>` panel ("More filters")
+so products are visible on a phone without scrolling past the filters. The panel starts open when
+one of its filters is in use or has an error, and `static/js/filters.js` opens it on screens at
+least 60rem wide, where the sidebar has room. Without JavaScript it stays collapsible.
 
 ## 5. Overflow: long content
 

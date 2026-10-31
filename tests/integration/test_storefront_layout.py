@@ -59,3 +59,37 @@ def test_long_email_in_the_header_has_the_full_address_as_title(client, django_u
     content = client.get(reverse("catalog:product_list")).content.decode()
 
     assert f'class="site-nav__account" href="/accounts/" title="{email}"' in content
+
+
+# --- collapsible filters on the product list ---------------------------------------
+
+
+def filters_panel(client, params=None):
+    content = client.get(reverse("catalog:product_list"), params or {}).content.decode()
+    start = content.index('<details class="filters"')
+    return content[start : content.index(">", start) + 1]
+
+
+def test_filter_panel_starts_closed_without_filters(client):
+    assert filters_panel(client) == '<details class="filters">'
+
+
+def test_a_text_search_alone_keeps_the_panel_closed(client):
+    """The search box sits outside the panel, so it is visible anyway."""
+    assert filters_panel(client, {"q": "tea"}) == '<details class="filters">'
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"sort": "price"}, {"max_price": "20"}, {"min_price": "abc"}],
+    ids=["active-sort", "active-price", "error"],
+)
+def test_filter_panel_opens_when_a_filter_in_it_is_used_or_invalid(client, params):
+    assert filters_panel(client, params) == '<details class="filters" open>'
+
+
+def test_product_list_loads_the_filters_script(client):
+    content = client.get(reverse("catalog:product_list")).content.decode()
+
+    assert 'src="/static/js/filters.js" defer' in content
+    assert finders.find("js/filters.js")
