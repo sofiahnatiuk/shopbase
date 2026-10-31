@@ -4,42 +4,55 @@
 {% block title %}{% translate "My account" %} · ShopBase{% endblock %}
 
 {% block content %}
-  <h1>{% translate "My account" %}</h1>
-  <dl>
-    <dt>{% translate "Email address" %}</dt>
-    <dd>{{ user.email }}</dd>
-    {% if user.first_name or user.last_name %}
-      <dt>{% translate "Name" %}</dt>
-      <dd>{{ user.first_name }} {{ user.last_name }}</dd>
-    {% endif %}
-    <dt>{% translate "Phone number" %}</dt>
-    <dd>{{ profile.phone|default:_("Not set") }}</dd>
-    <dt>{% translate "Preferred language" %}</dt>
-    <dd>{{ profile.get_language_display }}</dd>
-    <dt>{% translate "Timezone" %}</dt>
-    <dd>{{ profile.timezone }}</dd>
-    <dt>{% translate "Member since" %}</dt>
-    {# Stored in UTC; shown in the timezone TimezoneMiddleware activated. #}
-    <dd>{{ user.date_joined|date:"DATETIME_FORMAT" }} ({% get_current_timezone as current_tz %}{{ current_tz }})</dd>
-  </dl>
-  <p><a href="{% url 'accounts:profile' %}">{% translate "Edit profile" %}</a></p>
+  <div class="stack">
+    <h1>{% translate "My account" %}</h1>
 
-  <h2>{% translate "Addresses" %}</h2>
-  {% for address in addresses %}
-    <section>
-      {% if address.is_default %}<p><strong>{% translate "Default address" %}</strong></p>{% endif %}
-      {% include "accounts/_address.html" %}
-      <a href="{% url 'accounts:address_edit' address.pk %}">{% translate "Edit" %}</a>
-      <a href="{% url 'accounts:address_delete' address.pk %}">{% translate "Delete" %}</a>
-      {% if not address.is_default %}
-        <form method="post" action="{% url 'accounts:address_set_default' address.pk %}">
-          {% csrf_token %}
-          <button type="submit">{% translate "Make default" %}</button>
-        </form>
-      {% endif %}
+    <section class="card stack stack--tight">
+      <dl class="details">
+        <dt>{% translate "Email address" %}</dt>
+        <dd>{{ user.email }}</dd>
+        {% if user.first_name or user.last_name %}
+          <dt>{% translate "Name" %}</dt>
+          <dd>{{ user.first_name }} {{ user.last_name }}</dd>
+        {% endif %}
+        <dt>{% translate "Phone number" %}</dt>
+        <dd>{{ profile.phone|default:_("Not set") }}</dd>
+        <dt>{% translate "Preferred language" %}</dt>
+        <dd>{{ profile.get_language_display }}</dd>
+        <dt>{% translate "Timezone" %}</dt>
+        <dd>{{ profile.timezone }}</dd>
+        <dt>{% translate "Member since" %}</dt>
+        {# Stored in UTC; shown in the timezone TimezoneMiddleware activated. #}
+        <dd>{{ user.date_joined|date:"DATETIME_FORMAT" }} ({% get_current_timezone as current_tz %}{{ current_tz }})</dd>
+      </dl>
+      <p><a href="{% url 'accounts:profile' %}">{% translate "Edit profile" %}</a></p>
     </section>
-  {% empty %}
-    <p>{% translate "You have not added an address yet." %}</p>
-  {% endfor %}
-  <p><a href="{% url 'accounts:address_add' %}">{% translate "Add an address" %}</a></p>
+
+    <section class="stack stack--tight">
+      <h2>{% translate "Addresses" %}</h2>
+      {% if addresses %}
+        <div class="address-grid">
+          {% for address in addresses %}
+            <article class="card stack stack--tight">
+              {% if address.is_default %}<p><span class="badge">{% translate "Default address" %}</span></p>{% endif %}
+              {% include "accounts/_address.html" %}
+              <div class="cluster">
+                <a href="{% url 'accounts:address_edit' address.pk %}">{% translate "Edit" %}</a>
+                <a href="{% url 'accounts:address_delete' address.pk %}">{% translate "Delete" %}</a>
+                {% if not address.is_default %}
+                  <form method="post" action="{% url 'accounts:address_set_default' address.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="link-button">{% translate "Make default" %}</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">{% translate "You have not added an address yet." %}</p>
+      {% endif %}
+      <p><a class="button button--secondary" href="{% url 'accounts:address_add' %}">{% translate "Add an address" %}</a></p>
+    </section>
+  </div>
 {% endblock %}

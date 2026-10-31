@@ -179,7 +179,7 @@ stock, rendered on staff-only pages.
    Accounts part 2b (addresses with encrypted street lines, one default address per user): done
 3. Catalog part a (categories, products, search, storefront): done
    Catalog part b (storage and product images): done
-   Storefront styling (CSS, checklist items 7-9), after images
+   Storefront styling (CSS, checklist items 7-9): done; layout rules in `docs/layout.md`
 4. Inventory
 5. Cart
 6. Pricing, orders and checkout

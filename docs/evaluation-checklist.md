@@ -12,9 +12,9 @@ exists. Update this file whenever a feature step finishes.
 | 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock | Not started | |
 | 5 | Structure changes + migrations | reversible `RunSQL` migrations | Not started | |
 | 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails, phone numbers or streets (tested). Phone numbers and address street lines are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw columns to prove they hold tokens, check rotation and that errors never echo stored values or keys. Customers can only reach their own addresses (other ids give 404, tested). Uploaded images are re-encoded, which strips EXIF metadata such as GPS location (tested), and stored under random names, never the uploaded name. Log-redaction filter pending. |
-| 7 | CSS styling | `static/css/` | Not started | |
-| 8 | Overflow handling | admin order tables, long names, sticky headers | Not started | |
-| 9 | Box model | layout system documented in `docs/` | Not started | |
+| 7 | CSS styling | `static/css/` | Done | `static/css/main.css`: plain CSS, no framework or build step. Design tokens (colours, spacing, type) as custom properties; mobile-first layout with flex and grid; styled header, forms (Django `as_div` output, errors, help text, checkboxes via `:has()`), buttons, messages, product cards and gallery, account and address cards, pagination. Colour pairs checked against WCAG AA (lowest 5.74:1). Tests: stylesheet found by the finders and linked on every page; visual check at 375 px and 1280 px (log below). |
+| 8 | Overflow handling | admin order tables, long names, sticky headers | Partial | Long words break (`overflow-wrap`), product names in cards cut to two lines (`line-clamp`) with the full name kept as link text, header email truncated with an ellipsis and a `title`, prices never split (`nowrap`), breadcrumbs wrap, images cropped into a fixed 4:3 box (`aspect-ratio` + `object-fit`). Checked in the browser with a 170-character name, a 50-character SKU, a long URL and a long email: no horizontal scrolling at 375 px. Admin order tables with sticky headers pending (orders step). |
+| 9 | Box model | layout system documented in `docs/` | Done | `docs/layout.md`: box model diagram, `box-sizing: border-box` and why, the spacing scale, the rule that components have no outer margin and parents space children with `gap` (no margin collapsing), layout primitives (`.container`, `.stack`, `.cluster`, `auto-fill` grid, `minmax(0, 1fr)`), overflow rules and accessibility basics. |
 | 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration, profile and addresses are checked at form level (HTTP input), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`, `AddressCommand`) and in the database (unique email, CHECK on profile language, one default address per user, positive prices, one main image per product). Image uploads are checked by content, not file name: size, pixel count (decompression bombs), format. Admin inlines report a second default address / main image as a form error (`SingleFlagInlineFormSet`). Checkout and import validation pending. |
 | 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` | Partial | `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone from the session: no query per request (`django_assert_num_queries(0)`), unknown names fall back to UTC. `RequestIdMiddleware` pending. |
 | 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()`, email login form, profile form (`clean_phone` normalisation), address form (prefilled from the model, default checkbox locked once an address is the default), admin user forms with profile and address inlines. Checkout and product forms pending. |
@@ -155,3 +155,36 @@ fail with the fix disabled (4 of 5 fail; the fifth covers a case that already wo
 Open item: in production nothing serves `/media/` yet. Django serves media only with `DEBUG=True`;
 production needs a web server (or object storage) in front of the media volume. To be settled
 with the deployment/polish step.
+
+Step 3.3c (storefront styling), run on 2026-10-31 by Claude in the dev image against the Compose
+`db` service, as above.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` / `migrate` / `check` | Pass (no model changes) |
+| `pytest` | Pass: 341 passed (6 new: `test_storefront_layout`) |
+| `ruff check .` / `ruff format --check .` | Pass (88 files) |
+| `docker build --target prod .` | Pass; `collectstatic` writes the hashed, compressed `main.<hash>.css` |
+| Visual check in the in-app browser, dev server with demo data | Pass after one fix, details below |
+
+Visual check: dev server (`DEBUG=True`) with demo data in the dev database only (6 products
+including a 170-character name, a Cyrillic name, a 50-character SKU, a 4-level category tree, a
+product without an image; a user with a 62-character email and two addresses). Measured in the
+browser with JavaScript as well as screenshots:
+
+- 375 px (phone): no horizontal scrolling on the product list, product page or account page;
+  every card image box 4:3; long name clamped to two lines; breadcrumbs, SKU and URL wrap; header
+  email truncated with an ellipsis.
+- 1280 px: 256 px filter sidebar plus three product columns; product page in two columns with the
+  main image full width above the thumbnails; header on one line.
+
+Found and fixed during the check:
+- Card image boxes grew to fit square and portrait photos. An `aspect-ratio` box's automatic
+  minimum height is its content's height unless overflow is clipped; added `overflow: hidden`.
+- Dev image: the `media_data` volume was owned by root while the container runs as `app`, so
+  uploading a product image in development failed with "Permission denied". The dev stage now
+  creates `/app/media` owned by `app` (as the prod stage already did). An existing empty dev volume
+  must be recreated once (`docker volume rm shopbase_media_data`); this was done here.
+
+Observation, not changed: on phones the filter panel fills the first screen, so products start
+below the fold. A collapsible "Filters" panel is a possible follow-up.

@@ -4,12 +4,14 @@
 {% block title %}{% translate "Log in" %} · ShopBase{% endblock %}
 
 {% block content %}
-  <h1>{% translate "Log in" %}</h1>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_div }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">{% translate "Log in" %}</button>
-  </form>
-  <p>{% translate "New here?" %} <a href="{% url 'accounts:register' %}">{% translate "Create an account" %}</a></p>
+  <div class="stack">
+    <h1>{% translate "Log in" %}</h1>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {{ form.as_div }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div><button type="submit">{% translate "Log in" %}</button></div>
+    </form>
+    <p>{% translate "New here?" %} <a href="{% url 'accounts:register' %}">{% translate "Create an account" %}</a></p>
+  </div>
 {% endblock %}

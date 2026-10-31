@@ -17,7 +17,9 @@ address book with one default address. Emails are case-insensitive (enforced by 
 constraint). Phone numbers and street lines are encrypted in the database. Dates and times are
 shown in each customer's own timezone. The catalog has a category tree and products with
 images, full-text search (PostgreSQL), filters by category and price, sorting and pagination.
-Uploaded images are checked, stripped of metadata and stored as WebP. The
+Uploaded images are checked, stripped of metadata and stored as WebP. The storefront is styled
+with plain CSS (`static/css/main.css`, layout rules in `docs/layout.md`); `/` redirects to the
+product list. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |
@@ -150,7 +152,7 @@ config/          Django project: settings/{env,base,dev,test,prod}.py, urls, wsg
 apps/            Business apps (modular monolith): common, accounts, catalog; the rest are added per feature
 templates/ static/ locale/{en,uk}/    Frontend and translations
 tests/           unit/, integration/, functional/, fakes/
-docs/            Documentation and the evaluation checklist
+docs/            Documentation: evaluation checklist, layout system (layout.md)
 requirements/    *.in (direct dependencies) and compiled, hashed *.txt
 ```
 

@@ -1,0 +1,599 @@
+/*
+ * ShopBase storefront styles. Plain CSS, no build step.
+ * Layout rules (box model, spacing, who owns margins) are explained in docs/layout.md.
+ *
+ * Sections: 1 tokens, 2 base, 3 layout, 4 components, 5 utilities.
+ * Mobile first: rules apply to small screens; min-width media queries add to them.
+ */
+
+/* 1. Tokens ------------------------------------------------------------------ */
+
+:root {
+  /* Colours. Text colours meet WCAG AA contrast (4.5:1) on --color-surface and --color-bg. */
+  --color-text: #1f2328;
+  --color-muted: #59636e;
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-border: #d1d9e0;
+  --color-accent: #1a6b4f;
+  --color-accent-hover: #12523c;
+  --color-on-accent: #ffffff;
+  --color-placeholder: #e7ecf0;
+  --color-success: #1e6b3a;
+  --color-success-bg: #e8f5ec;
+  --color-warning: #7a4f00;
+  --color-warning-bg: #fff4dc;
+  --color-error: #b42318;
+  --color-error-bg: #fdecea;
+  --color-focus: #0b57d0;
+
+  /* Spacing scale. Every margin, padding and gap uses one of these. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: 3rem;
+
+  /* Type. clamp() grows headings with the viewport between a minimum and a maximum. */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+
+  --radius: 0.5rem;
+  --container-width: 72rem;
+  --header-height: 3.5rem;
+}
+
+/* 2. Base -------------------------------------------------------------------- */
+
+/* width and height include padding and border: a 100%-wide input with padding still fits. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  /* Long words break instead of widening the page. */
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  /* "anywhere" also lets flex and grid items shrink below a very long word. */
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: var(--text-xl);
+}
+
+h2 {
+  font-size: var(--text-lg);
+}
+
+p,
+ul,
+ol,
+dl,
+address {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto; /* keeps the aspect ratio given by the width/height attributes */
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--color-accent-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+address {
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* 3. Layout ------------------------------------------------------------------ */
+
+/* Centred column with side padding; the padding keeps text off the screen edge on phones. */
+.container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+
+/* Vertical rhythm: children are spaced by the parent's gap, never by their own margins. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stack--tight {
+  gap: var(--space-2);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.site-main {
+  padding-block: var(--space-5) var(--space-6);
+}
+
+/* Filters beside the results on wide screens, above them on phones. */
+.catalog {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 60rem) {
+  .catalog {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* As many columns as fit, each at least 14rem (or the full width on very small screens). */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.product-detail {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .product-detail {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+/* 4. Components -------------------------------------------------------------- */
+
+/* Header */
+.site-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--header-height);
+  padding-block: var(--space-2);
+}
+
+.site-header__brand {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* A long email address is cut off with "…"; the full address is in the title attribute. */
+.site-nav__account {
+  display: inline-block;
+  max-width: 16rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+/* Visible only when focused with the keyboard: jumps past the header to the content. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Cards: the shared surface for panels, product cards and address cards. */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+/* Buttons */
+button,
+.button {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+button:hover,
+.button:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.button--secondary {
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.button--secondary:hover {
+  background: var(--color-bg);
+  color: var(--color-accent-hover);
+}
+
+/* A form button that looks like a link (logout, "make default"): POST, but quiet. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.link-button:hover {
+  background: none;
+  color: var(--color-accent-hover);
+}
+
+/* Forms. Django's {{ form.as_div }} renders one <div> per field: label, help text,
+   errors, input. These rules style that markup without custom widgets. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 32rem;
+}
+
+.form > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.form label {
+  font-weight: 600;
+}
+
+.form input:not([type="checkbox"]),
+.form select,
+.form textarea {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* Checkbox rows: box and label on one line, box first. */
+.form > div:has(> input[type="checkbox"]) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.form > div:has(> input[type="checkbox"]) > input {
+  order: -1;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+.form > div:has(> input[type="checkbox"]) > .helptext {
+  flex-basis: 100%;
+}
+
+.helptext {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.helptext ul {
+  padding-left: var(--space-4);
+}
+
+.errorlist {
+  padding: 0;
+  list-style: none;
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.errorlist.nonfield {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--color-error);
+  background: var(--color-error-bg);
+}
+
+/* The field is marked by a red border as well as by the message. */
+.form > div:has(> .errorlist) input,
+.form > div:has(> .errorlist) select {
+  border-color: var(--color-error);
+}
+
+/* Messages: colour plus a written label, so the meaning does not depend on colour. */
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.message {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.message--success {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+}
+
+.message--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
+.message--error {
+  border-color: var(--color-error);
+  background: var(--color-error-bg);
+}
+
+/* Product card. The whole card is clickable: the name link's ::after covers the card. */
+.product-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 0 var(--space-3);
+  overflow: hidden;
+}
+
+.product-card:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.product-card__media {
+  aspect-ratio: 4 / 3;
+  /* Without this the box grows to fit a taller image: an aspect-ratio box's automatic
+     minimum height is its content's height unless overflow is clipped. */
+  overflow: hidden;
+  background: var(--color-placeholder);
+}
+
+.product-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* fills the 4:3 box, cropping instead of stretching */
+}
+
+.product-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+/* At most two lines; longer names end with "…". The full name is still the link text. */
+.product-card__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.product-card__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.product-card__name:focus-visible {
+  outline: none; /* the card shows the focus ring instead (see :focus-within) */
+}
+
+.product-card__meta {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.price {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  white-space: nowrap; /* "1 234.50 UAH" never splits across lines */
+}
+
+.product-card .price {
+  margin-top: auto; /* prices line up at the bottom of cards of different heights */
+  font-size: var(--text-base);
+}
+
+/* Product page */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+}
+
+.gallery img {
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--color-placeholder);
+}
+
+.gallery img:first-child {
+  grid-column: 1 / -1; /* the main image spans the full gallery width */
+}
+
+.prose {
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+  hyphens: auto; /* uses the page language (lang attribute) to hyphenate long words */
+}
+
+.prose > * + * {
+  margin-top: var(--space-3);
+}
+
+.sku {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Breadcrumbs wrap onto more lines rather than overflowing. */
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.breadcrumbs li + li::before {
+  content: "›";
+  margin-right: var(--space-2);
+  color: var(--color-muted);
+}
+
+/* Definition list as a two-column table on wider screens. */
+.details {
+  display: grid;
+  gap: var(--space-1) var(--space-4);
+}
+
+.details dt {
+  color: var(--color-muted);
+}
+
+.details dd {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .details {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .details dd {
+    margin: 0;
+  }
+}
+
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pagination {
+  justify-content: center;
+}
+
+/* 5. Utilities --------------------------------------------------------------- */
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

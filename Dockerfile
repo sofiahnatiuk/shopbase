@@ -28,6 +28,9 @@ COPY requirements/dev.txt requirements/dev.txt
 RUN pip install --require-hashes -r requirements/dev.txt
 
 COPY . .
+# The media volume is mounted here. Docker copies this directory's owner into a new, empty
+# volume, so uploads work for the non-root user (otherwise the volume is owned by root).
+RUN mkdir -p /app/media && chown app:app /app/media
 USER app
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

@@ -1,37 +1,45 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ShopBase{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
-  <header>
-    <strong>ShopBase</strong>
-    <nav>
-      <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
-      {% if user.is_authenticated %}
-        <a href="{% url 'accounts:account' %}">{{ user.email }}</a>
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button type="submit">{% translate "Log out" %}</button>
-        </form>
-      {% else %}
-        <a href="{% url 'accounts:login' %}">{% translate "Log in" %}</a>
-        <a href="{% url 'accounts:register' %}">{% translate "Register" %}</a>
-      {% endif %}
-    </nav>
+  <a class="skip-link" href="#content">{% translate "Skip to content" %}</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="site-header__brand" href="{% url 'catalog:product_list' %}">ShopBase</a>
+      <nav class="cluster" aria-label="{% translate 'Main' %}">
+        <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
+        {% if user.is_authenticated %}
+          <a class="site-nav__account" href="{% url 'accounts:account' %}" title="{{ user.email }}">{{ user.email }}</a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="link-button">{% translate "Log out" %}</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}">{% translate "Log in" %}</a>
+          <a class="button" href="{% url 'accounts:register' %}">{% translate "Register" %}</a>
+        {% endif %}
+      </nav>
+    </div>
   </header>
 
   {% if messages %}
-    <ul class="messages">
+    <ul class="container messages">
       {% for message in messages %}
-        <li class="{{ message.tags }}">{{ message }}</li>
+        <li class="message message--{{ message.level_tag }}">
+          {# A written label as well as the colour, for people who cannot tell the colours apart. #}
+          <strong>{% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}{% translate "Done:" %}{% elif message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}{% translate "Error:" %}{% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}{% translate "Warning:" %}{% else %}{% translate "Note:" %}{% endif %}</strong>
+          {{ message }}
+        </li>
       {% endfor %}
     </ul>
   {% endif %}
 
-  <main>
+  <main id="content" class="container site-main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -4,12 +4,15 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
     path("products/", include("apps.catalog.urls")),
     path("", include("apps.common.urls")),
+    # No separate landing page yet: the product list is the home page.
+    path("", RedirectView.as_view(pattern_name="catalog:product_list"), name="home"),
 ]
 
 # Uploaded media in development only. In production a web server or CDN in front of the

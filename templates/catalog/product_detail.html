@@ -4,18 +4,33 @@
 {% block title %}{{ product.name }} · ShopBase{% endblock %}
 
 {% block content %}
-  <nav aria-label="{% translate 'Breadcrumbs' %}">
-    <a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a>
-    {% for category in breadcrumbs %}
-      › <a href="{% url 'catalog:product_list' %}?category={{ category.slug|urlencode }}">{{ category.name }}</a>
-    {% endfor %}
-  </nav>
+  <div class="stack">
+    <nav aria-label="{% translate 'Breadcrumbs' %}">
+      <ol class="breadcrumbs">
+        <li><a href="{% url 'catalog:product_list' %}">{% translate "Products" %}</a></li>
+        {% for category in breadcrumbs %}
+          <li><a href="{% url 'catalog:product_list' %}?category={{ category.slug|urlencode }}">{{ category.name }}</a></li>
+        {% endfor %}
+      </ol>
+    </nav>
 
-  <h1>{{ product.name }}</h1>
-  {% for image in product.images.all %}
-    <img src="{{ image.image.url }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ image.alt_text|default:product.name }}"{% if not forloop.first %} loading="lazy"{% endif %}>
-  {% endfor %}
-  <p>{{ product.price|money }}</p>
-  <p>{% translate "SKU" %}: {{ product.sku }}</p>
-  {{ product.description|linebreaks }}
+    <div class="product-detail">
+      <div class="gallery">
+        {% for image in product.images.all %}
+          <img src="{{ image.image.url }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ image.alt_text|default:product.name }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+        {% empty %}
+          <div class="product-card__media" aria-hidden="true"></div>
+        {% endfor %}
+      </div>
+
+      <div class="stack">
+        <h1>{{ product.name }}</h1>
+        <p class="price">{{ product.price|money }}</p>
+        <p class="sku">{% translate "SKU" %}: {{ product.sku }}</p>
+        {% if product.description %}
+          <div class="prose">{{ product.description|linebreaks }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 {% endblock %}
