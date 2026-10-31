@@ -55,7 +55,7 @@ imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D26)
+## 5. Confirmed decisions (D1-D27)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -83,13 +83,14 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D24 The stock ledger (`StockMovement`) is append-only, enforced by a PostgreSQL trigger in a reversible `RunSQL` migration. Every stock change goes through `apps/inventory/services.py`; `check_stock_ledger` verifies stock against ledger and reservations.
 - D25 One cart per customer (`OneToOneField`), emptied after checkout; no cart history (orders snapshot their lines). `CartItem.price_when_added` is informational only: the current price is always charged. Cart changes lock the cart row.
 - D26 Step 3.6 design (agreed 2026-10-31): split into 3.6a pricing and coupons and 3.6b orders and placing an order; payments stay in 3.7, so after 3.6b orders wait for payment. A minimal `shipping` app is created in 3.6b for the `Shipment` address snapshot (street lines encrypted, D18; status PENDING), full shipping workflow later. Order numbers are random (`secrets`, e.g. `SB-7K3M-9Q2X`), not sequential. A hidden `checkout_key` (unique on `Order`) makes a double submit return the existing order. Coupons: percent or fixed, active flag, validity window, optional minimum subtotal, case-insensitive codes; no usage limits for now. Order statuses for now PENDING_PAYMENT, PAID, CANCELLED in an explicit transition table (`change_status()`, `InvalidStatusTransition`, `OrderStatusHistory`); the cart is kept until payment succeeds.
+- D27 Payments (agreed and built 2026-10-31): only test gateways (`TestCardGateway`, `TestWalletGateway` with a balance limit) behind the `PaymentGateway` protocol, built by `get_gateway()` from `PAYMENT_GATEWAYS`; the pay form has a labelled test-mode scenario selector and no card fields. A Payment is created when the customer presses Pay (not when the order is placed). A PENDING attempt is resumed with the same idempotency key; at most one PENDING and one SUCCEEDED payment per order (partial unique indexes). Money that arrives after the reservation was released, or for an order cancelled meanwhile, is refunded automatically (order CANCELLED, payment REFUNDED; a failed refund is logged for staff). After payment only the bought quantities leave the cart. Lock order: order -> cart -> stock -> reservation.
 
 ## 6. Core workflows (summary)
 
 Checkout, three phases so the gateway call never holds DB locks:
-1. Atomic: validate cart, lock StockItems (ordered), check availability, create reservations + RESERVE movements, price order (Decimal + discount strategies), create Order/OrderItems (name, sku, price snapshots)/Shipment/PENDING Payment.
-2. Outside any transaction: `PaymentService` calls the selected `PaymentGateway`.
-3. Atomic: record result. Success -> Payment SUCCEEDED, reservations COMMITTED (SALE movement), Order PAID, cart cleared. Decline -> Payment DECLINED, order stays PENDING_PAYMENT (retry until expiry).
+1. Atomic (`place_order`): validate cart, lock StockItems (ordered), check availability, create reservations + RESERVE movements, price order (Decimal + discount strategies), create Order/OrderItems (name, sku, price snapshots)/Shipment.
+2. `pay_order` phase A (atomic): lock the order, create a PENDING Payment or resume the pending one (D27). Phase B, outside any transaction: the payment service calls the selected `PaymentGateway`.
+3. Phase C (atomic): record result. Success -> Payment SUCCEEDED, reservations COMMITTED (SALE movement), Order PAID, bought quantities removed from the cart. Decline/failure -> order stays PENDING_PAYMENT (retry until expiry). Paid but no longer fulfillable -> Order CANCELLED, refund outside the transaction (phase D).
 
 `payments` never changes order status; it returns a `PaymentResult` and `orders` decides. Order status changes go through an explicit transition table (`InvalidStatusTransition`) and are recorded in `OrderStatusHistory`. Payment calls use an idempotency key.
 
@@ -139,7 +140,8 @@ Step 3.4 Inventory (`StockItem`, append-only `StockMovement` ledger with trigger
 Step 3.5 Cart (one cart per customer, locked cart services with stock and 99-unit checks, `get_cart_summary` with problem flags and Decimal totals, `/cart/` table with sticky column, add-to-cart tag on product pages, header count): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (cart reversed and re-applied), `pytest` (439 passed, incl. a concurrency test checked to fail without the cart lock), `ruff check`, `ruff format --check`, `docker build --target prod`, browser check at 375 px and 1280 px.
 Step 3.6a Pricing and coupons (`Coupon` with case-insensitive unique code and CHECKs, `apps/orders/pricing.py` discount strategies + factory, `quote()` with refusal reasons, coupon admin): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (orders reversed and re-applied), `pytest` (471 passed), `ruff check`, `ruff format --check`, `docker build --target prod`.
 Step 3.6b Orders and placing an order (`Order`/`OrderItem` copies with arithmetic CHECKs, `OrderStatusHistory`, transition table, `place_order` with checkout key, cancel, `release_expired_reservations`, minimal `shipping` app, checkout and order pages, read-only order admin): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (orders/shipping reversed and re-applied), `pytest` (513 passed, incl. a two-customer last-unit checkout race), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check at 375 px and 1280 px (6 issues found and fixed, see the checklist log).
-Step 3.7 Payments (Payment model, mock gateways with Strategy + `get_gateway()` factory, idempotency key, phases 2 and 3 of checkout: pay, commit reservation, mark paid, clear cart; decline keeps the reservation for retry, D11): NEXT. Design to be agreed before coding.
+Step 3.7 Payments (D27: `Payment` with partial unique indexes, test gateways + `get_gateway()` factory, `pay_order` phases A-D with idempotent resume and automatic refunds, pay form on the order page, read-only payment admin): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (payments reversed and re-applied), `pytest` (551 passed, incl. a double-click race checked to fail without the resume logic), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check at 375 px and 1280 px (1 issue found and fixed).
+Step 3.8 Shipping + admin (shipment workflow PACKED/SHIPPED/DELIVERED with status transitions, staff actions in the admin, admin order tables with sticky headers, D10 staff views): NEXT. Design to be agreed before coding.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

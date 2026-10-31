@@ -99,3 +99,20 @@ def clear_cart(user) -> None:
     """Empty the cart. Called by checkout once an order is paid."""
     cart = lock_cart(user)
     cart.items.all().delete()
+
+
+def remove_purchased(user, purchased: dict[int, int]) -> None:
+    """After a paid order: take the bought quantities (product id -> units) out of the cart.
+
+    Only what was bought: the cart is kept while an order waits for payment, so it may hold
+    products added afterwards, which stay. Runs inside the caller's transaction, which must
+    already hold the cart lock (``lock_cart``) to keep the lock order of checkout.
+    """
+    cart = lock_cart(user)
+    for item in cart.items.filter(product_id__in=purchased):
+        remaining = item.quantity - purchased[item.product_id]
+        if remaining > 0:
+            item.quantity = remaining
+            item.save(update_fields=["quantity"])
+        else:
+            item.delete()

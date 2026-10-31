@@ -3,7 +3,10 @@ import uuid
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .schemas import CheckoutCommand
+from infrastructure.payments.factory import gateway_choices
+from infrastructure.payments.gateways import SCENARIOS
+
+from .schemas import CheckoutCommand, PayCommand
 
 
 class AddressChoiceField(forms.ModelChoiceField):
@@ -48,3 +51,20 @@ class CheckoutForm(forms.Form):
             address_id=data["address"].pk,
             coupon_code=data["coupon_code"],
         )
+
+
+class PayForm(forms.Form):
+    gateway = forms.ChoiceField(label=_("Pay with"), widget=forms.RadioSelect)
+    # Test mode only: the shop has no real payment provider (CLAUDE.md section 3), so the
+    # customer picks the outcome to simulate. There are no card fields, by design.
+    scenario = forms.ChoiceField(
+        label=_("Test mode: simulate"), choices=SCENARIOS, initial="approve"
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["gateway"].choices = gateway_choices()
+        self.fields["gateway"].initial = self.fields["gateway"].choices[0][0]
+
+    def to_command(self) -> PayCommand:
+        return PayCommand(**self.cleaned_data)

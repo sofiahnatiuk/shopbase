@@ -3,6 +3,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.payments.models import Payment
 from apps.shipping.models import Shipment
 
 from .models import Coupon, Order, OrderItem, OrderStatusHistory
@@ -70,6 +71,12 @@ class OrderStatusHistoryInline(ReadOnlyInline):
     readonly_fields = fields
 
 
+class PaymentInline(ReadOnlyInline):
+    model = Payment
+    fields = ("created_at", "status", "amount", "gateway", "failure_code", "provider_reference")
+    readonly_fields = fields
+
+
 class ShipmentInline(admin.StackedInline):
     model = Shipment
     fields = ("recipient_name", "line1", "line2", "postal_code", "city", "country", "status")
@@ -93,7 +100,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ("status",)
     search_fields = ("number", "user__email")
     date_hierarchy = "placed_at"
-    inlines = (OrderItemInline, ShipmentInline, OrderStatusHistoryInline)
+    inlines = (OrderItemInline, PaymentInline, ShipmentInline, OrderStatusHistoryInline)
 
     def has_add_permission(self, request):
         return False

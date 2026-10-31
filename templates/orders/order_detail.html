@@ -10,8 +10,17 @@
       <span class="status status--{{ order.status }}">{{ order.get_status_display }}</span>
     </div>
 
-    {% if order.status == "pending_payment" %}
-      <p class="message message--warning">{% translate "Payment is not available yet: it is added in the next development step. Your items stay reserved for a limited time." %}</p>
+    {% if pay_form %}
+      <section class="card stack stack--tight" aria-labelledby="pay-heading">
+        <h2 id="pay-heading">{% blocktranslate with total=order.total|money %}Pay {{ total }}{% endblocktranslate %}</h2>
+        <p class="muted">{% translate "Your items are reserved for a limited time while you pay." %}</p>
+        <form method="post" action="{% url 'orders:pay' order.number %}" class="form">
+          {% csrf_token %}
+          {{ pay_form.gateway.as_field_group }}
+          {{ pay_form.scenario.as_field_group }}
+          <div><button type="submit">{% translate "Pay now" %}</button></div>
+        </form>
+      </section>
     {% endif %}
 
     <div class="table-scroll">
@@ -51,6 +60,21 @@
         <h2>{% translate "Delivery address" %}</h2>
         {% include "accounts/_address.html" with address=order.shipment %}
       </section>
+
+      {% if order.payments.all %}
+        <section class="card stack stack--tight">
+          <h2>{% translate "Payments" %}</h2>
+          <ul class="stack stack--tight payments">
+            {% for payment in order.payments.all %}
+              <li>
+                <span class="status status--payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                {{ payment.amount|money }}
+                <span class="muted">{{ payment.created_at|date:"DATETIME_FORMAT" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
 
       <section class="card stack stack--tight">
         <h2>{% translate "History" %}</h2>

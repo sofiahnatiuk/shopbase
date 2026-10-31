@@ -22,7 +22,9 @@ with plain CSS (`static/css/main.css`, layout rules in `docs/layout.md`); `/` re
 product list. Inventory tracks stock with a movement ledger, holds stock for checkouts with
 reservations that expire after 30 minutes, and shows stock status on the product pages. Logged-in customers have a cart (stock is
 checked when adding) and can place orders with coupons; placing an order reserves the stock for
-30 minutes while payment (Step 3.7) is pending. The
+30 minutes while they pay. Payment uses test gateways only (a card and a wallet, outcome chosen
+in test mode): no real provider and no card data. A declined payment can be retried while the
+stock is reserved; a payment that arrives too late is refunded. The
 remaining shop features are added one at a time.
 
 | URL | Purpose |

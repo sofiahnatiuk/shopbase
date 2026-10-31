@@ -183,8 +183,8 @@ def test_customer_can_cancel_an_unpaid_order(client, order, tea):
 
 
 def test_order_detail_query_count(client, order, django_assert_max_num_queries):
-    # Session, user, cart count in the header, order + shipment, items, history.
-    with django_assert_max_num_queries(6):
+    # Session, user, cart count in the header, order + shipment, items, history, payments.
+    with django_assert_max_num_queries(7):
         client.get(reverse("orders:detail", args=[order.number]))
 
 

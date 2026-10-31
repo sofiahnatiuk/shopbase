@@ -10,13 +10,19 @@ from django.views import View
 
 from apps.cart.selectors import get_cart_summary
 from apps.inventory.exceptions import InsufficientStockError
+from apps.payments.models import Payment
 
-from .exceptions import CheckoutError, CouponNotUsableError, OrderNotCancellableError
-from .forms import CheckoutForm
+from .exceptions import (
+    CheckoutError,
+    CouponNotUsableError,
+    OrderNotCancellableError,
+    OrderNotPayableError,
+)
+from .forms import CheckoutForm, PayForm
 from .models import Order
 from .pricing import CouponRejection, quote
 from .selectors import orders_for, orders_with_details, status_timeline
-from .services import cancel_order, place_order
+from .services import cancel_order, pay_order, place_order
 
 # Lazy: built at import time, translated when shown (in the customer's language).
 COUPON_MESSAGES = {
@@ -93,6 +99,7 @@ class OrderDetailView(LoginRequiredMixin, View):
             "order": order,
             "timeline": status_timeline(order),
             "can_cancel": order.status == Order.Status.PENDING_PAYMENT,
+            "pay_form": PayForm() if order.status == Order.Status.PENDING_PAYMENT else None,
         }
         return render(request, "orders/order_detail.html", context)
 
@@ -108,4 +115,48 @@ class CancelOrderView(LoginRequiredMixin, View):
             messages.error(request, _("This order can no longer be cancelled."))
         else:
             messages.success(request, _("The order has been cancelled."))
+        return redirect("orders:detail", number=number)
+
+
+PAYMENT_MESSAGES = {
+    Payment.Status.SUCCEEDED: (messages.SUCCESS, gettext_lazy("Payment received. Thank you!")),
+    Payment.Status.DECLINED: (
+        messages.ERROR,
+        gettext_lazy(
+            "The payment was declined. Your items stay reserved: try again or use another method."
+        ),
+    ),
+    Payment.Status.FAILED: (
+        messages.ERROR,
+        gettext_lazy("The payment service did not respond. Nothing was charged; please try again."),
+    ),
+    Payment.Status.REFUNDED: (
+        messages.WARNING,
+        gettext_lazy(
+            "Your payment arrived after the order could no longer be completed, so it was "
+            "refunded in full."
+        ),
+    ),
+}
+
+
+class PayOrderView(LoginRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, number):
+        order = get_object_or_404(Order, user=request.user, number=number)
+        form = PayForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, _("Choose a payment method."))
+            return redirect("orders:detail", number=number)
+        try:
+            result = pay_order(order, form.to_command())
+        except OrderNotPayableError:
+            messages.error(request, _("This order cannot be paid any more."))
+        else:
+            level, text = PAYMENT_MESSAGES.get(
+                result.status,
+                (messages.WARNING, gettext_lazy("The payment is still being processed.")),
+            )
+            messages.add_message(request, level, text)
         return redirect("orders:detail", number=number)

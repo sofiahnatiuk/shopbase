@@ -32,7 +32,7 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 | `inventory` | Stock quantities, reservations, stock-movement ledger | done |
 | `cart` | Cart and cart items, availability validation | done |
 | `orders` | Checkout orchestration, pricing/discounts, orders and items, status machine, history | coupons, pricing, placing, cancel, expiry |
-| `payments` | `Payment` records, `PaymentService`, gateway selection | planned |
+| `payments` | `Payment` records, `PaymentService`, gateway selection | done |
 | `shipping` | Delivery info snapshot, shipment status | address snapshot (minimal) |
 | `imports` | CSV/JSON product import with row-level validation and error report | planned |
 | `reports` | Sales and inventory analytics via SQLAlchemy Core, staff-only pages | planned |
@@ -164,9 +164,16 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   `discount_strategy_for(coupon)`. Percentages round once on the order total (half up); a discount
   never exceeds the subtotal.
 
-**payments** *(planned)*
-- `Payment`: order FK, amount, status PENDING / SUCCEEDED / DECLINED / FAILED, gateway, scenario,
-  provider reference, unique idempotency key, failure code. No card data, ever.
+**payments** *(done)*
+- `Payment` *(done)*: one attempt; order (by label `"orders.Order"`, `PROTECT`), amount (> 0), currency,
+  status PENDING / SUCCEEDED / DECLINED / FAILED / REFUNDED, gateway code, test scenario, unique
+  `idempotency_key`, provider and refund references, failure code, created/completed times. At most one
+  PENDING and one SUCCEEDED per order (partial unique indexes). No card data, ever.
+- Services: `start_payment` (or resume the pending attempt, same key), `call_gateway` (no DB writes),
+  `record_outcome` (idempotent), `refund` (gateway call, then a short transaction; a failed refund is
+  logged for staff and can be retried with the same key).
+- Gateways (`infrastructure/payments/`): `PaymentGateway` protocol, `TestCardGateway`,
+  `TestWalletGateway` (declines above its balance), factory `get_gateway()` from `PAYMENT_GATEWAYS`.
 
 **shipping** *(minimal, D26)*
 - `Shipment` *(done, minimal)*: order 1:1 (by label `"orders.Order"`); recipient and address copy (street
@@ -180,14 +187,19 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
 
 **Checkout** (three phases, so the gateway call never holds database locks):
 
-1. *Atomic transaction A.* Validate the cart. Lock the `StockItem` rows with `select_for_update()` in
-   product-id order (prevents deadlocks). Check available stock (`on_hand - reserved`), create
-   reservations and RESERVE movements. Price the order (Decimal + discount strategies). Create Order,
-   OrderItems (snapshots), Shipment and a PENDING Payment. Commit.
-2. *Gateway call, outside any transaction.* `PaymentService` calls the selected `PaymentGateway`.
-3. *Atomic transaction B.* Record the result.
+1. *Placing the order (`place_order`, one transaction).* Validate the cart. Lock the `StockItem` rows
+   with `select_for_update()` in product-id order (prevents deadlocks). Check available stock
+   (`on_hand - reserved`), create reservations and RESERVE movements. Price the order (Decimal + discount
+   strategies). Create Order, OrderItems (snapshots) and Shipment. Commit.
+2. *Paying (`pay_order`).* Phase A, one transaction: lock the order, create a PENDING Payment (or resume
+   the pending one, same idempotency key). Phase B, outside any transaction: the selected
+   `PaymentGateway` is called. (The Payment is created when the customer presses Pay, not when the order
+   is placed: an order can have several attempts, e.g. a decline and a retry.)
+3. *Phase C, one transaction:* lock the order and the cart, record the result.
    - Success: Payment SUCCEEDED, reservations COMMITTED (`on_hand` and `reserved` both drop, SALE
-     movement), Order PAID, cart cleared.
+     movement), Order PAID, the bought quantities removed from the cart (items added later stay).
+   - Money arrived but the order can no longer be fulfilled (reservation expired and released, or the
+     order was cancelled meanwhile): Order CANCELLED, then phase D refunds outside the transaction.
    - Decline: Payment DECLINED, order stays PENDING_PAYMENT with its reservation; the customer may retry
      until expiry (D11).
    - Expiry: management command `release_expired_reservations` (orders step) calls
@@ -242,7 +254,7 @@ stock, rendered on staff-only pages.
    6a pricing and coupons: done
    6b orders and placing an order (stock reserved, awaiting payment), minimal shipping app for the
       address snapshot, status machine, cancel and expiry command: done
-   (payments, the gateway call and its result: Step 7)
+7. Payments: done
 7. Payments
 8. Shipping and admin
 9. Imports

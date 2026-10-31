@@ -4,6 +4,8 @@ Environment-specific values come from ``config.settings.env``; the dev, test
 and prod modules import everything from here and override what differs.
 """
 
+from decimal import Decimal
+
 from django.utils.translation import gettext_lazy as _
 
 from config.settings.env import BASE_DIR, load_env_settings
@@ -35,6 +37,7 @@ INSTALLED_APPS = [
     "apps.cart",
     "apps.orders",
     "apps.shipping",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -139,6 +142,17 @@ INVENTORY_RESERVATION_MINUTES = 30
 # Most units of one product a cart line may hold. Stops typing mistakes such as 1000 for 10.
 # Also a database CHECK constraint, so changing it needs a new migration.
 CART_MAX_QUANTITY = 99
+
+# Payment gateways the shop offers (code -> class path and constructor options), built by
+# infrastructure.payments.factory.get_gateway(). Only test gateways: no real provider is ever
+# used and no card data is ever collected.
+PAYMENT_GATEWAYS = {
+    "test_card": {"class": "infrastructure.payments.gateways.TestCardGateway"},
+    "test_wallet": {
+        "class": "infrastructure.payments.gateways.TestWalletGateway",
+        "options": {"balance": Decimal("500.00")},
+    },
+}
 
 # Static and media files
 

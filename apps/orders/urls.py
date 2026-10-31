@@ -9,4 +9,5 @@ urlpatterns = [
     path("orders/", views.OrderListView.as_view(), name="list"),
     path("orders/<str:number>/", views.OrderDetailView.as_view(), name="detail"),
     path("orders/<str:number>/cancel/", views.CancelOrderView.as_view(), name="cancel"),
+    path("orders/<str:number>/pay/", views.PayOrderView.as_view(), name="pay"),
 ]

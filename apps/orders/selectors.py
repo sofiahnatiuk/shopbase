@@ -17,7 +17,7 @@ def orders_for(user) -> QuerySet[Order]:
 
 
 def orders_with_details(user) -> QuerySet[Order]:
-    """The customer's orders with lines, shipment and history loaded: three queries for one.
+    """The customer's orders with lines, shipment, history and payments: four queries for one.
 
     Scoped to the owner, so a view looking up a number in it gives 404 for another
     customer's order, exactly like for a number that does not exist.
@@ -25,7 +25,7 @@ def orders_with_details(user) -> QuerySet[Order]:
     return (
         Order.objects.filter(user=user)
         .select_related("shipment")
-        .prefetch_related("items", "history")
+        .prefetch_related("items", "history", "payments")
     )
 
 

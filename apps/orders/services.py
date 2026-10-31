@@ -1,7 +1,8 @@
-"""Placing and cancelling orders. Payment (phases 2 and 3 of checkout) comes in Step 3.7.
+"""Placing, paying for and cancelling orders.
 
-Lock order, to avoid deadlocks: cart row (placing only) -> order row -> stock rows ->
-reservation rows. Inventory takes the last two itself, always in product-id order.
+Lock order, to avoid deadlocks: order row -> cart row -> stock rows -> reservation rows.
+Every function takes the locks it needs in that order (placing an order locks no existing
+order, so it starts at the cart). Inventory takes the last two itself, in product-id order.
 """
 
 import logging
@@ -12,10 +13,19 @@ from django.conf import settings
 from django.db import transaction
 
 from apps.cart.selectors import get_cart_summary
-from apps.cart.services import lock_cart
+from apps.cart.services import lock_cart, remove_purchased
 from apps.common.clock import Clock, system_clock
+from apps.inventory.exceptions import ReservationNotActiveError
 from apps.inventory.models import Reservation
-from apps.inventory.services import expire_reservations, release_reservation, reserve
+from apps.inventory.services import (
+    commit_reservation,
+    expire_reservations,
+    release_reservation,
+    reserve,
+)
+from apps.payments import services as payments
+from apps.payments.models import Payment
+from apps.payments.services import PaymentResult
 from apps.shipping.services import DeliveryAddress, create_shipment
 
 from .exceptions import (
@@ -25,10 +35,11 @@ from .exceptions import (
     CouponNotUsableError,
     EmptyCartError,
     OrderNotCancellableError,
+    OrderNotPayableError,
 )
 from .models import Order, OrderItem
 from .pricing import quote
-from .schemas import CheckoutCommand
+from .schemas import CheckoutCommand, PayCommand
 from .status import change_status, record_placed
 
 logger = logging.getLogger(__name__)
@@ -168,3 +179,72 @@ def cancel_expired_orders(*, clock: Clock = system_clock) -> list[str]:
     if cancelled:
         logger.info("Expired orders cancelled: %s", len(cancelled))
     return cancelled
+
+
+def pay_order(
+    order: Order, command: PayCommand, *, gateway=None, clock: Clock = system_clock
+) -> PaymentResult:
+    """Pay for an order: phases 2 and 3 of checkout (CLAUDE.md section 6).
+
+    A. One transaction: lock the order (it must await payment), start a payment attempt or
+       resume the pending one (same idempotency key, so a double click charges once).
+    B. No transaction: the gateway call. Nothing is locked while waiting for it.
+    C. One transaction: lock the order and the cart, record the answer. Approved: sell the
+       reserved stock, mark the order PAID, take the bought items out of the cart. Declined or
+       failed: nothing else changes; the stock stays reserved for a retry until expiry (D11).
+    D. If the money arrived but the order can no longer be fulfilled (the reservation expired,
+       or the order was cancelled while the gateway was busy): refund, outside a transaction.
+
+    ``gateway`` lets tests pass a fake; normally the factory picks it from the payment.
+    """
+    # Phase A
+    with transaction.atomic():
+        locked = Order.objects.select_for_update().get(pk=order.pk)
+        if locked.status != Status.PENDING_PAYMENT:
+            raise OrderNotPayableError(locked.status)
+        payment = payments.start_payment(
+            locked.pk, locked.total, locked.currency, command.gateway, command.scenario, clock=clock
+        )
+
+    # Phase B
+    outcome = payments.call_gateway(payment, gateway=gateway)
+
+    # Phase C
+    must_refund = False
+    with transaction.atomic():
+        locked = Order.objects.select_for_update().get(pk=order.pk)
+        lock_cart(locked.user)
+        result = payments.record_outcome(payment.pk, outcome, clock=clock)
+        if result.status == Payment.Status.SUCCEEDED:
+            must_refund = not _fulfil_paid_order(locked, clock=clock)
+
+    # Phase D
+    if must_refund:
+        refunded = payments.refund(payment.pk, gateway=gateway, clock=clock)
+        return refunded
+    return result
+
+
+def _fulfil_paid_order(order: Order, *, clock: Clock) -> bool:
+    """Called with the order locked, after a payment succeeded. False if it must be refunded."""
+    if order.status == Status.PAID:
+        return True  # a resumed attempt already did this
+    if order.status == Status.CANCELLED:
+        logger.warning("Payment for a cancelled order, refunding: number=%s", order.number)
+        return False
+    try:
+        commit_reservation(order.reservation_token)
+    except ReservationNotActiveError:
+        # The expiry job released the stock before the money arrived; it may be sold already.
+        change_status(
+            order,
+            Status.CANCELLED,
+            reason="Paid after the reservation expired; payment refunded",
+            clock=clock,
+        )
+        logger.warning("Paid after expiry, refunding: number=%s", order.number)
+        return False
+    change_status(order, Status.PAID, reason="Payment received", clock=clock)
+    remove_purchased(order.user, dict(order.items.values_list("product_id", "quantity")))
+    logger.info("Order paid: number=%s", order.number)
+    return True

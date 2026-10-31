@@ -34,3 +34,11 @@ class CouponNotUsableError(CheckoutError):
 
 class OrderNotCancellableError(ShopBaseError):
     pass
+
+
+class OrderNotPayableError(ShopBaseError):
+    """The order is already paid or cancelled."""
+
+    def __init__(self, status: str) -> None:
+        self.status = status
+        super().__init__(f"An order that is {status} cannot be paid.")

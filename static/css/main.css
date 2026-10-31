@@ -321,7 +321,9 @@ button:hover,
   font-weight: 600;
 }
 
-.form input:not([type="checkbox"]),
+/* Text-like fields fill the row. Checkboxes and radio buttons keep their own size: a 100%
+   wide radio squeezed its label into a one-letter column (found in the 3.7 browser check). */
+.form input:not([type="checkbox"], [type="radio"]),
 .form select,
 .form textarea {
   width: 100%;
@@ -744,9 +746,22 @@ button:disabled {
   color: var(--color-warning);
 }
 
-.status--cancelled {
+.status--cancelled,
+.status--payment-declined,
+.status--payment-failed {
   background: var(--color-error-bg);
   color: var(--color-error);
+}
+
+.status--payment-succeeded {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status--payment-pending,
+.status--payment-refunded {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 /* Status history: a vertical line with one dot per step. */
