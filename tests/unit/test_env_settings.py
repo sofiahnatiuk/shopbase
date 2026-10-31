@@ -1,12 +1,14 @@
 import traceback
 
 import pytest
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
 from config.settings.env import EnvSettings, load_env_settings
 
 SECRET = "unit-test-secret-value"
 DB_PASSWORD = "unit-test-db-password"
+ENCRYPTION_KEY = Fernet.generate_key().decode()
 
 
 @pytest.fixture
@@ -21,6 +23,7 @@ def clean_env(monkeypatch):
 def required_env(clean_env):
     clean_env.setenv("SECRET_KEY", SECRET)
     clean_env.setenv("POSTGRES_PASSWORD", DB_PASSWORD)
+    clean_env.setenv("FIELD_ENCRYPTION_KEYS", ENCRYPTION_KEY)
     return clean_env
 
 
@@ -59,6 +62,7 @@ def test_missing_required_variables_are_reported_by_name(clean_env):
     message = str(error.value)
     assert "SECRET_KEY" in message
     assert "POSTGRES_PASSWORD" in message
+    assert "FIELD_ENCRYPTION_KEYS" in message
 
 
 @pytest.mark.parametrize(
@@ -101,7 +105,8 @@ def test_secrets_are_masked_in_repr(required_env):
 def test_env_file_is_read_and_real_environment_wins(clean_env, tmp_path):
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "SECRET_KEY=from-file\nPOSTGRES_PASSWORD=from-file\nPOSTGRES_HOST=file-host\n",
+        "SECRET_KEY=from-file\nPOSTGRES_PASSWORD=from-file\nPOSTGRES_HOST=file-host\n"
+        f"FIELD_ENCRYPTION_KEYS={ENCRYPTION_KEY}\n",
         encoding="utf-8",
     )
     clean_env.setenv("POSTGRES_HOST", "environment-host")
@@ -110,3 +115,38 @@ def test_env_file_is_read_and_real_environment_wins(clean_env, tmp_path):
 
     assert settings.secret_key.get_secret_value() == "from-file"
     assert settings.postgres_host == "environment-host"
+
+
+def test_several_encryption_keys_are_read_in_order(required_env):
+    new_key = Fernet.generate_key().decode()
+    required_env.setenv("FIELD_ENCRYPTION_KEYS", f" {new_key} , {ENCRYPTION_KEY},")
+
+    keys = load_env_settings(env_file=None).field_encryption_keys
+
+    assert [key.get_secret_value() for key in keys] == [new_key, ENCRYPTION_KEY]
+
+
+@pytest.mark.parametrize("value", ["", " , ", "not-a-fernet-key"])
+def test_missing_or_malformed_encryption_keys_are_rejected(required_env, value):
+    required_env.setenv("FIELD_ENCRYPTION_KEYS", value)
+
+    with pytest.raises(ImproperlyConfigured, match="FIELD_ENCRYPTION_KEYS"):
+        load_env_settings(env_file=None)
+
+
+def test_malformed_encryption_key_is_not_echoed(required_env):
+    """The error names the bad key's position, never the key itself."""
+    bad_key = "almost-a-key-but-not-quite-" + ENCRYPTION_KEY[:10]
+    required_env.setenv("FIELD_ENCRYPTION_KEYS", f"{ENCRYPTION_KEY},{bad_key}")
+
+    with pytest.raises(ImproperlyConfigured) as error:
+        load_env_settings(env_file=None)
+
+    rendered = "".join(traceback.format_exception(error.value))
+    assert "key 2" in rendered
+    assert bad_key not in rendered
+    assert ENCRYPTION_KEY not in rendered
+
+
+def test_encryption_keys_are_masked_in_repr(required_env):
+    assert ENCRYPTION_KEY not in repr(load_env_settings(env_file=None))

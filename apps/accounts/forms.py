@@ -6,13 +6,15 @@ form hands a typed command to the service layer (decision D17).
 """
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AdminUserCreationForm, AuthenticationForm, UserChangeForm
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from .models import User
-from .schemas import RegistrationCommand
+from .models import CustomerProfile, User
+from .schemas import ProfileUpdateCommand, RegistrationCommand
+from .validators import normalize_phone_number, timezone_names, validate_phone_number
 
 
 class UserAdminCreationForm(AdminUserCreationForm):
@@ -106,3 +108,44 @@ class EmailAuthenticationForm(AuthenticationForm):
         label=_("Email address"),
         widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}),
     )
+
+
+def _timezone_choices():
+    # Called when the form is created, not at import time (see ``ProfileForm.__init__``).
+    return [(name, name.replace("_", " ")) for name in sorted(timezone_names())]
+
+
+class ProfileForm(forms.Form):
+    """Edit the customer's phone number, language and timezone."""
+
+    phone = forms.CharField(
+        label=_("Phone number"),
+        # Room for separators such as "+380 (67) 123-45-67"; they are removed in clean_phone.
+        max_length=32,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}),
+        help_text=_("International format with the country code, for example +380 67 123 4567."),
+    )
+    language = forms.ChoiceField(label=_("Preferred language"), choices=settings.LANGUAGES)
+    timezone = forms.ChoiceField(
+        label=_("Timezone"),
+        help_text=_("Dates and times on the site are shown in this timezone."),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["timezone"].choices = _timezone_choices()
+
+    @classmethod
+    def initial_from(cls, profile: CustomerProfile) -> dict:
+        return {"phone": profile.phone, "language": profile.language, "timezone": profile.timezone}
+
+    def clean_phone(self):
+        phone = normalize_phone_number(self.cleaned_data["phone"])
+        if phone:
+            validate_phone_number(phone)
+        return phone
+
+    def to_command(self) -> ProfileUpdateCommand:
+        """Build the service input. Only valid after ``is_valid()`` returned True."""
+        return ProfileUpdateCommand(**self.cleaned_data)

@@ -7,6 +7,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("", views.AccountView.as_view(), name="account"),
+    path("profile/", views.ProfileUpdateView.as_view(), name="profile"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("login/", views.LoginView.as_view(), name="login"),
     # Logging out changes state, so Django 5 accepts POST only (no logout via a link or

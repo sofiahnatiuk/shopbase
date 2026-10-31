@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Edit profile" %} · ShopBase{% endblock %}
+
+{% block content %}
+  <h1>{% translate "Edit profile" %}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">{% translate "Save" %}</button>
+  </form>
+  <p><a href="{% url 'accounts:account' %}">{% translate "Back to my account" %}</a></p>
+{% endblock %}

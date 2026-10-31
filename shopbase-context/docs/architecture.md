@@ -26,8 +26,8 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 
 | App | Responsibility | Status |
 |---|---|---|
-| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError` |
-| `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout |
+| `common` | `ShopBaseError`, middleware, `Clock`, money helpers, `TimeStampedModel`, log redaction | health check, `ShopBaseError`, `EncryptedTextField`, `TimezoneMiddleware` |
+| `accounts` | Custom user (email login), customer profile, addresses, registration/login/logout | user, registration, login, logout, profile |
 | `catalog` | Categories, products, images, search/filter/sort selectors, storefront views | planned |
 | `inventory` | Stock quantities, reservations, stock-movement ledger | planned |
 | `cart` | Cart and cart items, availability validation | planned |
@@ -59,7 +59,10 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
 **accounts**
 - `User` *(done)*: email (unique, case-insensitive via `UniqueConstraint(Lower("email"))`), first_name,
   last_name, is_staff, is_active, date_joined. `USERNAME_FIELD = "email"`.
-- `CustomerProfile` *(planned)*: 1:1 User; phone (encrypted, D18), preferred language, timezone.
+- `CustomerProfile` *(done)*: 1:1 User (`related_name="profile"`); phone (encrypted, D18, stored as
+  E.164 such as `+380671234567`), preferred language (CHECK constraint: one of `LANGUAGES`), timezone
+  (IANA name, checked in Python because the list changes with tzdata). Created by `register_user` in
+  the same transaction; `ensure_profile()` creates it for users made in the admin or by `createsuperuser`.
 - `Address` *(planned)*: User FK; recipient, address lines (encrypted, D18), city, postal code,
   country, `is_default`.
 
@@ -132,8 +135,14 @@ stock, rendered on staff-only pages.
   Django can express the rule; use reversible `RunSQL` only for what it cannot. SQLAlchemy never creates tables.
 - **Concurrency (D7):** pessimistic row locks in a fixed order plus CHECK constraints as a backstop.
 - **Time:** `USE_TZ=True`, UTC storage; a `Clock` abstraction so tests can control "now" *(planned)*.
+  `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone for display. It
+  reads the name from the session, so it costs no query per request; `accounts` writes the session value
+  at login (`user_logged_in` receiver) and when the profile is saved. A profile change made in the admin
+  takes effect at the customer's next login.
 - **Privacy:** log ids, never emails or other personal data; secrets are `SecretStr`; sensitive columns
-  are encrypted with Fernet keys (D18).
+  are encrypted with Fernet keys (D18) by `apps.common.fields.EncryptedTextField`. Keys come from
+  `FIELD_ENCRYPTION_KEYS` (first encrypts, all decrypt; a saved row moves to the newest key). Encrypted
+  columns cannot be filtered, sorted or indexed, so the field allows only `isnull` lookups.
 - **i18n (D15):** mark all UI strings, validation messages and emails; English + Ukrainian; product content
   stays single-language. Compiling `.po` files needs GNU gettext (`msgfmt`) installed.
 - **Tests:** PostgreSQL for anything touching the database. External boundaries (payment gateway, clock,
@@ -142,7 +151,8 @@ stock, rendered on staff-only pages.
 ## 7. Implementation order (Step 3)
 
 1. Accounts part 1 (registration, login, logout): done
-2. Accounts part 2 (profile, addresses, encryption, `TimezoneMiddleware`)
+2. Accounts part 2a (profile, field encryption, `TimezoneMiddleware`): done
+   Accounts part 2b (addresses with encrypted street lines, one default address per user)
 3. Catalog and storage
 4. Inventory
 5. Cart

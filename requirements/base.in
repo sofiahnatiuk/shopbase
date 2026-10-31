@@ -1,6 +1,6 @@
 # Direct runtime dependencies (decision D14). Only list what the code imports or needs.
 # Compile to a pinned, hashed lock file:
-#   uv pip compile requirements/base.in --generate-hashes --python-version 3.12 -o requirements/base.txt
+#   uv pip compile requirements/base.in --universal --generate-hashes --python-version 3.12 -o requirements/base.txt
 
 Django>=5.2,<5.3
 psycopg[binary]>=3.2,<4
@@ -9,3 +9,5 @@ pydantic-settings>=2.7,<3
 argon2-cffi>=23.1
 whitenoise>=6.8,<7
 gunicorn>=23
+# Fernet encryption for sensitive columns (decision D18).
+cryptography>=44

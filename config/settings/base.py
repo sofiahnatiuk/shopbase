@@ -9,6 +9,9 @@ from config.settings.env import BASE_DIR, load_env_settings
 env = load_env_settings()
 
 SECRET_KEY = env.secret_key.get_secret_value()
+# Read by apps.common.fields.EncryptedTextField. Django hides settings whose names
+# contain "KEY" on debug error pages.
+FIELD_ENCRYPTION_KEYS = [key.get_secret_value() for key in env.field_encryption_keys]
 DEBUG = False
 ALLOWED_HOSTS = env.allowed_hosts
 CSRF_TRUSTED_ORIGINS = env.csrf_trusted_origins
@@ -36,6 +39,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # Needs the session, so it comes after SessionMiddleware.
+    "apps.common.middleware.TimezoneMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 

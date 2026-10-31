@@ -73,8 +73,8 @@ imports: calls catalog/inventory services
 - D15 i18n covers UI strings, validation messages and emails (English + Ukrainian, incl. Ukrainian plural forms). Product content stays single-language.
 - D16 Static via WhiteNoise in the container; media on a Docker volume behind the storage abstraction.
 - D17 Forms validate HTTP input, then build a Pydantic command object (e.g. `CheckoutCommand`) that services accept. No triple validation.
-- D18 (already present in `config/settings/env.py`; recorded here from its code comment, please confirm) Sensitive columns (phone, street address) are encrypted with Fernet keys from `FIELD_ENCRYPTION_KEYS` (comma-separated; first key encrypts, all keys decrypt, rotate by prepending a new key).
-- D19 Prefer native Django constraints and indexes (`UniqueConstraint`, `CheckConstraint`, `GinIndex`) when they express the rule. Use reversible `RunSQL` only for what the ORM cannot (reporting views, triggers, special index expressions). Applied: `User` has `UniqueConstraint(Lower("email"))`.
+- D18 (confirmed 2026-10-31, built in Step 3.2a) Sensitive columns (phone, street address) are encrypted with Fernet keys from `FIELD_ENCRYPTION_KEYS` (required; comma-separated; first key encrypts, all keys decrypt, rotate by prepending a new key). Implemented as our own `apps/common/fields.py` `EncryptedTextField` on `cryptography`'s `MultiFernet` (no third-party field package). Encrypted columns allow only `isnull` lookups.
+- D19 Prefer native Django constraints and indexes (`UniqueConstraint`, `CheckConstraint`, `GinIndex`) when they express the rule. Use reversible `RunSQL` only for what the ORM cannot (reporting views, triggers, special index expressions). Applied: `User` has `UniqueConstraint(Lower("email"))`; `CustomerProfile` has a `CheckConstraint` on `language`.
 - D20 Exceptions: base class `ShopBaseError` in `apps/common/exceptions.py`; each app keeps its specific errors in its own `exceptions.py`.
 
 ## 6. Core workflows (summary)
@@ -123,7 +123,8 @@ Mark each item done in `docs/evaluation-checklist.md` (created in Step 2) as it 
 Step 1 Architecture and planning: DONE (decisions above confirmed).
 Step 2 Foundation: DONE (skeleton, Docker/Compose, pinned hashed deps, env-based settings via pydantic-settings, PostgreSQL connection, custom email-login User + initial migration, /health/ endpoint, README, evaluation checklist). Verified by the developer on their machine, 2026-10-31.
 Step 3.1 Accounts part 1 (registration, login, logout, account page, case-insensitive email constraint): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate`, `pytest` (120 passed), `ruff check`, `ruff format --check` all pass. Fixed during verification: accounts URLs and login/logout redirect settings were not wired in. Manual browser check not run (covered by `test_accounts_views`).
-Step 3.2 Accounts part 2: customer profile (phone, language, timezone) and addresses using D18 field encryption, plus `TimezoneMiddleware`. NEXT.
+Step 3.2a Accounts part 2a (`CustomerProfile` with encrypted phone, language, timezone; `EncryptedTextField`; `TimezoneMiddleware` fed from the session at login and on profile save; profile page; admin inline): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (0003 also reversed and re-applied), `pytest` (182 passed), `ruff check`, `ruff format --check`, `docker build --target prod` all pass.
+Step 3.2b Accounts part 2b: `Address` model (encrypted street lines, at most one default per user via a partial `UniqueConstraint`), address pages. NEXT.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

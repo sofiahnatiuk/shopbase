@@ -8,6 +8,7 @@ surfacing later as an obscure error.
 from pathlib import Path
 from typing import Annotated, Literal
 
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -29,6 +30,9 @@ class EnvSettings(BaseSettings):
     )
 
     secret_key: SecretStr
+    # Fernet keys for encrypted columns (decision D18), comma-separated. The first key
+    # encrypts; every key can decrypt. Rotate by putting a new key first.
+    field_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(min_length=1)
     # Comma-separated in the environment, e.g. "localhost,127.0.0.1".
     allowed_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
     csrf_trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
@@ -48,13 +52,29 @@ class EnvSettings(BaseSettings):
     secure_ssl_redirect: bool = True
     trust_forwarded_proto: bool = False
 
-    @field_validator("allowed_hosts", "csrf_trusted_origins", mode="before")
+    @field_validator(
+        "allowed_hosts", "csrf_trusted_origins", "field_encryption_keys", mode="before"
+    )
     @classmethod
     def split_comma_separated(cls, value: object) -> object:
         """Turn "a, b,c" into ["a", "b", "c"]; empty items are dropped."""
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @field_validator("field_encryption_keys")
+    @classmethod
+    def check_fernet_keys(cls, keys: list[SecretStr]) -> list[SecretStr]:
+        """Reject a malformed key at start-up instead of on the first encrypted save."""
+        for position, key in enumerate(keys, start=1):
+            try:
+                Fernet(key.get_secret_value())
+            except ValueError:
+                # The message names the position only; it must never contain the key.
+                raise ValueError(
+                    f"key {position} is not a valid Fernet key (32 url-safe base64-encoded bytes)"
+                ) from None
+        return keys
 
 
 def load_env_settings(env_file: Path | None = ENV_FILE) -> EnvSettings:

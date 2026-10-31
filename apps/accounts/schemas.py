@@ -4,7 +4,10 @@ Forms validate what the browser sent, then build one of these commands; services
 accept only the command, never raw form data or ``request`` objects.
 """
 
+from django.conf import settings
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+
+from .validators import PHONE_OR_EMPTY_PATTERN, timezone_names
 
 
 class RegistrationCommand(BaseModel):
@@ -32,3 +35,28 @@ class RegistrationCommand(BaseModel):
         # Same canonical form as UserManager.normalize_email, so the command can be
         # compared with stored emails directly.
         return value.lower()
+
+
+class ProfileUpdateCommand(BaseModel):
+    """New values for a customer's profile. ``phone`` is already normalised ("" = none)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # "" or E.164, the same rule as the model field's validator.
+    phone: str = Field(default="", pattern=PHONE_OR_EMPTY_PATTERN)
+    language: str
+    timezone: str
+
+    @field_validator("language")
+    @classmethod
+    def known_language(cls, value: str) -> str:
+        if value not in {code for code, _name in settings.LANGUAGES}:
+            raise ValueError("unsupported language")
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def known_timezone(cls, value: str) -> str:
+        if value not in timezone_names():
+            raise ValueError("unknown timezone")
+        return value

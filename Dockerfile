@@ -38,9 +38,11 @@ FROM base AS prod
 COPY . .
 
 # collectstatic only needs the settings to import; these values are build-time
-# placeholders and are not kept as runtime configuration.
+# placeholders and are not kept as runtime configuration. The encryption key must be
+# a valid Fernet key, so a throw-away one is generated for this single command.
 RUN SECRET_KEY=build-time-placeholder-not-a-secret \
     POSTGRES_PASSWORD=build-time-placeholder \
+    FIELD_ENCRYPTION_KEYS="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" \
     ALLOWED_HOSTS=localhost \
     DJANGO_SETTINGS_MODULE=config.settings.prod \
     python manage.py collectstatic --noinput \

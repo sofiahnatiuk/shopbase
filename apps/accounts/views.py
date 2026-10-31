@@ -10,8 +10,9 @@ from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView, TemplateView
 
 from .exceptions import EmailAlreadyRegisteredError
-from .forms import EmailAuthenticationForm, RegistrationForm
-from .services import register_user
+from .forms import EmailAuthenticationForm, ProfileForm, RegistrationForm
+from .services import ensure_profile, register_user, update_profile
+from .session import remember_timezone
 
 
 class RegisterView(FormView):
@@ -46,6 +47,27 @@ class LoginView(auth_views.LoginView):
 
 
 class AccountView(LoginRequiredMixin, TemplateView):
-    """The customer's account page. Profile and addresses are added to it next."""
+    """The customer's account page. Addresses are added to it next."""
 
     template_name = "accounts/account.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["profile"] = ensure_profile(self.request.user)
+        return context
+
+
+class ProfileUpdateView(LoginRequiredMixin, FormView):
+    template_name = "accounts/profile.html"
+    form_class = ProfileForm
+    success_url = reverse_lazy("accounts:account")
+
+    def get_initial(self):
+        return ProfileForm.initial_from(ensure_profile(self.request.user))
+
+    def form_valid(self, form):
+        profile = update_profile(self.request.user, form.to_command())
+        # Takes effect from the next request, which is the redirect below.
+        remember_timezone(self.request, profile)
+        messages.success(self.request, _("Your profile has been saved."))
+        return super().form_valid(form)

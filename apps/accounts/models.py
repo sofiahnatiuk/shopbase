@@ -1,8 +1,13 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from apps.common.fields import EncryptedTextField
+
+from .validators import validate_phone_number, validate_timezone_name
 
 
 class UserManager(BaseUserManager):
@@ -49,8 +54,8 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     """Custom user model (decision D2): email is the login identifier.
 
-    Customer profile data (phone, language, timezone) and addresses are added
-    in the next accounts step, as separate models linked to this one.
+    Customer details live in ``CustomerProfile`` (and, later, ``Address``), so this
+    model stays about authentication only.
     """
 
     email = models.EmailField(_("email address"), unique=True)
@@ -85,3 +90,45 @@ class User(AbstractBaseUser, PermissionsMixin):
         """Normalise the email for forms (e.g. the admin) that bypass the manager."""
         super().clean()
         self.email = type(self).objects.normalize_email(self.email)
+
+
+class CustomerProfile(models.Model):
+    """Customer details that are not needed to log in.
+
+    Created together with the account by ``services.register_user``. Users created in
+    the admin or with ``createsuperuser`` get theirs from ``services.ensure_profile``
+    the first time it is needed.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+        verbose_name=_("user"),
+    )
+    # Personal data, so encrypted at rest (decision D18). Stored normalised, e.g. "+380671234567".
+    phone = EncryptedTextField(_("phone number"), blank=True, validators=[validate_phone_number])
+    language = models.CharField(
+        _("preferred language"),
+        max_length=8,
+        choices=settings.LANGUAGES,
+        default=settings.LANGUAGE_CODE,
+    )
+    timezone = models.CharField(
+        _("timezone"), max_length=64, default="UTC", validators=[validate_timezone_name]
+    )
+
+    class Meta:
+        verbose_name = _("customer profile")
+        verbose_name_plural = _("customer profiles")
+        constraints = [
+            # The database rejects unknown languages even from code that skips validation.
+            # The timezone list changes with tzdata releases, so it is checked in Python only.
+            models.CheckConstraint(
+                condition=models.Q(language__in=[code for code, _name in settings.LANGUAGES]),
+                name="accounts_profile_language_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Profile of user {self.user_id}"

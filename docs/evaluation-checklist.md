@@ -6,28 +6,28 @@ exists. Update this file whenever a feature step finishes.
 
 | # | Competency | Planned location | Status | Notes |
 |---|---|---|---|---|
-| 1 | Docker, pinned deps | Dockerfile, compose, `requirements/` | Partial | Dockerfile, Compose, `.in` files and hashed lock files in place; dev stack verified. Prod image build still to be confirmed. |
+| 1 | Docker, pinned deps | Dockerfile, compose, `requirements/` | Partial | Dockerfile, Compose, `.in` files and hashed `--universal` lock files in place; dev stack and `docker build --target prod` verified (2026-10-31). |
 | 2 | Raw SQL objects | `RunSQL` migrations: CHECKs, partial unique index, GIN index, reporting view | Not started | |
 | 3 | Raw SQL ordering/grouping | `reports` `text()` queries; recursive CTE for category tree | Not started | |
 | 4 | Iterators (`iter`, `next`, `enumerate`, `zip`, `reversed`) | import streaming, status timeline, cart-vs-stock | Not started | |
 | 5 | Structure changes + migrations | reversible `RunSQL` migrations | Not started | |
-| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Registration logs the user id, never the email; passwords are `SecretStr` in the command and never echoed back by forms. Field encryption (key configuration exists) and a log-redaction filter pending. |
+| 6 | Sensitive data | Argon2, Fernet-encrypted fields, log redaction, secure cookies | Partial | Argon2 hashing, secret masking in settings, secure cookie/HSTS settings in `prod`. Logs carry ids, never emails or phone numbers (tested). Phone numbers are encrypted at rest by `EncryptedTextField` (Fernet, key rotation via `MultiFernet`); tests read the raw column to prove it holds a token, check rotation and that errors never echo stored values or keys. Log-redaction filter pending. |
 | 7 | CSS styling | `static/css/` | Not started | |
 | 8 | Overflow handling | admin order tables, long names, sticky headers | Not started | |
 | 9 | Box model | layout system documented in `docs/` | Not started | |
-| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic. Registration is checked at three levels: form (HTTP input), Pydantic `RegistrationCommand` (typed service input), database constraint (duplicate emails). Valid and invalid cases are tested. Product, checkout and import validation pending. |
-| 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` | Not started | |
-| 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()` (password match and Django password validators), email login form, admin user forms. Address, checkout and product forms pending. |
+| 10 | Validation | forms + Pydantic + domain rules + tests | Partial | Environment validated with Pydantic, including Fernet key format. Registration and the profile are checked at form level (HTTP input; phone normalised and E.164-checked, language and timezone choices), in Pydantic commands (`RegistrationCommand`, `ProfileUpdateCommand`) and in the database (unique email, CHECK on profile language). Valid and invalid cases are tested. Product, checkout and import validation pending. |
+| 11 | Middleware | `RequestIdMiddleware`, `TimezoneMiddleware` | Partial | `TimezoneMiddleware` (`apps/common/middleware.py`) activates the customer's timezone from the session: no query per request (`django_assert_num_queries(0)`), unknown names fall back to UTC. `RequestIdMiddleware` pending. |
+| 12 | Django forms | registration, address, checkout, product forms | Partial | Registration form with custom `clean()`, email login form, profile form (`clean_phone` normalisation, choices built per instance), admin user forms with a profile inline. Address, checkout and product forms pending. |
 | 13 | Custom exceptions | `apps/common/exceptions.py` | Partial | `ShopBaseError` base and `EmailAlreadyRegisteredError`, raised by the registration service and handled in the view. Stock, payment and status errors pending. |
 | 14 | File management | `infrastructure/storage` | Not started | |
-| 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz | Partial | `USE_TZ=True`, UTC storage (tested). |
+| 15 | Date/time, timezones | `Clock`, reservation expiry, report ranges, user tz | Partial | `USE_TZ=True`, UTC storage (tested). Per-customer timezone (IANA names via `zoneinfo`) applied by `TimezoneMiddleware`; the account page shows `date_joined` in it (tested across a date boundary). `Clock`, reservation expiry and report ranges pending. |
 | 16 | Math / Decimal | `apps/common/money.py` | Not started | |
 | 17 | SQL aggregation | `reports` | Not started | |
 | 18 | N+1 prevention | selectors + `assertNumQueries` tests | Not started | |
 | 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` | Not started | |
 | 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) | Not started | |
 | 21 | SQLAlchemy engine | `infrastructure/database/engine.py` | Not started | |
-| 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common` and `accounts`. |
+| 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common` and `accounts`. `common` stays independent: `TimezoneMiddleware` only reads a session key that `accounts` writes. |
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection | Not started | `tests/fakes/` package exists; the health-check test mocks the DB connection. |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs | Not started | |
 | 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` | Partial | `LANGUAGES`, `LOCALE_PATHS`, `locale/{en,uk}` and translatable model labels. Templates and forms mark strings for translation. No catalogs or `LocaleMiddleware` yet. |
@@ -43,7 +43,7 @@ verified by the developer on their own machine on 2026-10-31 (reported as workin
 | `docker compose up --build` starts; `GET /health/` returns 200 | Pass |
 | `pytest` passes | Pass |
 | `ruff check . && ruff format --check .` clean | Pass |
-| `docker build --target prod .` succeeds | Not confirmed |
+| `docker build --target prod .` succeeds | Pass (confirmed 2026-10-31 during Step 3.2a, by Claude) |
 
 Step 3.1 (accounts: registration, login, logout) was written without Django available. Only the
 Pydantic command tests were run (16 passed).
@@ -73,3 +73,23 @@ a hardcoded `SECRET_KEY`. After the deletion, `ruff check`, `ruff format --check
 
 Known test warning: WhiteNoise reports `No directory at: /app/staticfiles/`. It is harmless in
 tests because `collectstatic` is not run there.
+
+Step 3.2a (customer profile, field encryption, `TimezoneMiddleware`), run on 2026-10-31 by Claude
+in the dev image against the Compose `db` service, as for Step 3.1.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` | Pass ("No changes detected") |
+| `python manage.py migrate` applies `0003_customer_profile` | Pass. Also reversed (`migrate accounts 0002`) and re-applied cleanly |
+| `python manage.py check` | Pass (no issues) |
+| `pytest` | Pass: 182 passed (62 new: `test_encrypted_field`, `test_accounts_profile`, `test_profile_validation`, `test_timezone_middleware`, new cases in `test_env_settings`) |
+| `ruff check .` | Pass (after `ruff format` wrapped three lines over 100 characters) |
+| `ruff format --check .` | Pass (57 files) |
+| `docker build --target prod .` (Dockerfile changed: build-time encryption key) | Pass; `collectstatic` ran |
+| Manual: edit profile in the browser, check the time on the account page | Not run. Covered by `test_accounts_profile` |
+
+Notes:
+- Lock files were recompiled with `--universal` (section 9 of `CLAUDE.md`); before this they were
+  not. Only `cryptography` (with `cffi`, `pycparser`) is new. With `--universal`, `tzdata` installs
+  on Windows only; the Linux image uses the system timezone database, which the tests above exercise.
+- A local `FIELD_ENCRYPTION_KEYS` value was generated into the developer's `.env` (not committed).

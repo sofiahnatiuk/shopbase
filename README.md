@@ -11,9 +11,11 @@ Progress against the 25 technical competencies is tracked in
 
 ## Status
 
-Foundation (Step 2) plus the first accounts slice (Step 3.1): customer registration, login,
-logout and an account page. Emails are case-insensitive (enforced by a database constraint).
-Profile, addresses and the shop features are added one at a time.
+Foundation (Step 2) plus accounts (Steps 3.1 and 3.2a): customer registration, login, logout,
+an account page and an editable customer profile (phone number, preferred language, timezone).
+Emails are case-insensitive (enforced by a database constraint). Phone numbers are encrypted in
+the database. Dates and times are shown in each customer's own timezone. Addresses and the shop
+features are added one at a time.
 
 | URL | Purpose |
 |---|---|
@@ -21,6 +23,7 @@ Profile, addresses and the shop features are added one at a time.
 | `/accounts/login/` | Log in with email and password |
 | `/accounts/logout/` | Log out (POST only; the header button does this) |
 | `/accounts/` | Your account page (login required) |
+| `/accounts/profile/` | Edit phone number, language and timezone (login required) |
 | `/health/` | Health check |
 | `/admin/` | Django admin |
 
@@ -36,7 +39,7 @@ and the rest of the stack arrive with the features that need them.
 2. Configure the environment:
    ```bash
    cp .env.example .env
-   # edit .env: set SECRET_KEY and POSTGRES_PASSWORD
+   # edit .env: set SECRET_KEY, FIELD_ENCRYPTION_KEYS and POSTGRES_PASSWORD
    ```
 3. Start the stack:
    ```bash
@@ -84,6 +87,7 @@ value stops start-up with a message naming the variable.
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `SECRET_KEY` | yes | | Django secret key |
+| `FIELD_ENCRYPTION_KEYS` | yes | | Comma-separated Fernet keys for encrypted columns; see below |
 | `POSTGRES_PASSWORD` | yes | | Database password |
 | `ALLOWED_HOSTS` | prod | localhost names in dev | Comma-separated host names |
 | `CSRF_TRUSTED_ORIGINS` | no | empty | Comma-separated origins, e.g. `https://shop.example.com` |
@@ -94,6 +98,20 @@ value stops start-up with a message naming the variable.
 | `MEDIA_ROOT` | no | `./media` | Where uploaded files are stored |
 | `SECURE_SSL_REDIRECT` | prod | `true` | Redirect HTTP to HTTPS |
 | `TRUST_FORWARDED_PROTO` | prod | `false` | Trust `X-Forwarded-Proto` from a reverse proxy |
+
+### Encryption keys
+
+Phone numbers (and, later, street addresses) are stored encrypted with
+[Fernet](https://cryptography.io/en/latest/fernet/). Generate a key with:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+The first key in `FIELD_ENCRYPTION_KEYS` encrypts and every key decrypts. To rotate, put a new key
+first and keep the old one after it; a row moves to the new key the next time it is saved. Remove
+an old key only when no row uses it any more. **Back up the keys: without them the encrypted data
+cannot be read.** Tests generate a throw-away key, so no key is ever committed.
 
 Settings modules (`DJANGO_SETTINGS_MODULE`): `config.settings.dev` (default for `manage.py`),
 `config.settings.test` (pytest), `config.settings.prod` (default for WSGI/ASGI; refuses to start
@@ -107,12 +125,12 @@ files are fully pinned lock files with hashes, generated with
 `dev` is constrained to its versions:
 
 ```bash
-uv pip compile requirements/base.in --generate-hashes --python-version 3.12 \
-    -o requirements/base.txt
-uv pip compile requirements/dev.in --generate-hashes --python-version 3.12 \
-    --constraint requirements/base.txt -o requirements/dev.txt
+uv pip compile requirements/base.in --universal --generate-hashes --python-version 3.12 -o requirements/base.txt
+uv pip compile requirements/dev.in --universal --generate-hashes --python-version 3.12 --constraint requirements/base.txt -o requirements/dev.txt
 ```
 
+`--universal` makes one lock file that works on Windows, macOS and Linux, which matters because the
+Docker image installs on Linux. Each command is a single line so it also pastes into PowerShell.
 Commit the `.txt` files. To upgrade, re-run the commands with `--upgrade`.
 
 ## Project layout
