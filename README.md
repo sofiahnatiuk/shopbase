@@ -280,17 +280,48 @@ requirements/    *.in (direct dependencies) and compiled, hashed *.txt
 with the first feature that uses it. The intended dependency direction between apps is
 described in `CLAUDE.md`.
 
-## Production image
+## Running in production
 
-```bash
-docker build --target prod -t shopbase .
-```
+The `prod` image (`docker build --target prod -t shopbase .`) runs gunicorn as a non-root user,
+with static files collected and served by WhiteNoise. `compose.prod.yml` runs it the way it is
+meant to run: behind nginx, which ends TLS, redirects plain HTTP to HTTPS, serves product images
+from the media volume and passes a request ID to the app. Uploaded import files are never served.
+The stack has its own volumes, so it does not touch your development data.
 
-The image runs gunicorn as a non-root user with static files collected and served by WhiteNoise.
-Provide configuration through environment variables; it is intended to run behind a TLS-terminating
-reverse proxy (set `TRUST_FORWARDED_PROTO=true` in that case).
+To try it on your machine at https://shop.localhost:8443 (browsers send `*.localhost` to your own
+computer):
 
-Uploaded media (product images) live on the `media_data` volume. Django serves them only in
-development (`DEBUG=True`); in production the reverse proxy must serve `/media/` from that
-volume. This is not set up yet.
+1. Copy `.env.prod.example` to `.env.prod` (git-ignored) and replace every `change-me` (the file
+   says how to generate each value).
+2. Make a self-signed certificate in `deploy/certs/` (git-ignored); on a server, put the real
+   `fullchain.pem` and `privkey.pem` there instead:
+
+   ```bash
+   docker run --rm -v "${PWD}/deploy/certs:/certs" alpine:3.24 sh -c "apk add --no-cache openssl && openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=shop.localhost -addext subjectAltName=DNS:shop.localhost -keyout /certs/privkey.pem -out /certs/fullchain.pem"
+   ```
+
+3. Build, migrate (a one-off step, never automatic), create a staff account and start:
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yml build
+   ```
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yml run --rm app python manage.py migrate
+   ```
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yml run --rm app python manage.py createsuperuser
+   ```
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yml up -d
+   ```
+
+4. Open https://shop.localhost:8443 and accept the browser's warning about the self-signed
+   certificate. `docker compose --env-file .env.prod -f compose.prod.yml logs` shows nginx's access
+   log and Django's log; the `rid=` / `[...]` request IDs match.
+
+Stop with `... down` (data kept) or `... down -v` (data deleted). Without a reachable SMTP server
+(`EMAIL_*` in `.env.prod`) order emails fail; that is logged and orders work normally.
 <!-- --8<-- [end:site] -->

@@ -13,7 +13,7 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 
 
-def import_prod_settings(**overrides):
+def import_prod_settings(code="import config.settings.prod", **overrides):
     env = {
         **os.environ,
         "SECRET_KEY": "a-long-production-like-secret-key-for-this-test-only",
@@ -24,7 +24,7 @@ def import_prod_settings(**overrides):
         **overrides,
     }
     return subprocess.run(
-        [sys.executable, "-c", "import config.settings.prod"],
+        [sys.executable, "-c", code],
         cwd=settings.BASE_DIR,
         env=env,
         capture_output=True,
@@ -44,3 +44,25 @@ def test_a_local_site_url_is_refused(site_url):
 
     assert result.returncode != 0
     assert "SITE_URL must be the shop's public address" in result.stderr
+
+
+# The SecurityMiddleware's HTTPS redirect, under the production settings, for a plain-HTTP request.
+REDIRECT_CHECK = """
+import django
+django.setup()
+from django.middleware.security import SecurityMiddleware
+from django.test import RequestFactory
+middleware = SecurityMiddleware(lambda request: None)
+for path in ("/health/", "/products/"):
+    response = middleware.process_request(RequestFactory().get(path, HTTP_HOST="shop.example.com"))
+    print(path, response.status_code if response else "no redirect")
+"""
+
+
+def test_only_the_health_check_is_exempt_from_the_https_redirect():
+    # The container's health check calls the app over plain HTTP, bypassing the proxy.
+    result = import_prod_settings(
+        DJANGO_SETTINGS_MODULE="config.settings.prod", code=REDIRECT_CHECK
+    )
+
+    assert result.stdout.split("\n")[:2] == ["/health/ no redirect", "/products/ 301"]

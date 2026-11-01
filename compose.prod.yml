@@ -1,0 +1,76 @@
+# Production-like stack (Step 3.11e): nginx (TLS, product images) -> gunicorn (the prod image)
+# -> PostgreSQL. Separate from docker-compose.yml (development) and with its own volumes, so
+# trying it never touches development data. Every command needs both flags, e.g.:
+#   docker compose --env-file .env.prod -f compose.prod.yml up -d
+# --env-file fills in the ${...} values below; .env.prod is git-ignored (copy .env.prod.example).
+# Full steps: README, "Running in production".
+name: shopbase-prod
+
+services:
+  db:
+    image: postgres:16-bookworm
+    # Only what PostgreSQL needs, not the app's secrets.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shopbase}
+      POSTGRES_USER: ${POSTGRES_USER:-shopbase}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # No published port: only the app reaches the database.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      target: prod
+    image: shopbase:prod
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: db
+      # Read by gunicorn itself, so the image's command stays the same everywhere.
+      GUNICORN_CMD_ARGS: "--workers 3 --timeout 30"
+    volumes:
+      - media_data:/app/media
+    # No published port: everything goes through the proxy.
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.30.6-alpine
+    environment:
+      # Filled into the config template (the HTTP -> HTTPS redirect target).
+      SITE_URL: ${SITE_URL:?Set SITE_URL in .env.prod}
+    volumes:
+      - ./deploy/nginx/shopbase.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      # Read-only: nginx serves product images, only the app writes uploads.
+      - media_data:/srv/media:ro
+    ports:
+      # Local trial ports; a server would publish 80 and 443.
+      - "8080:80"
+      - "8443:443"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  media_data:

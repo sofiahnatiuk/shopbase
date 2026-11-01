@@ -11,3 +11,8 @@ staticfiles
 docs
 *.md
 !requirements/*.txt
+
+# Never in an image: production settings, TLS keys, the docs build output
+.env.prod
+deploy/certs
+site

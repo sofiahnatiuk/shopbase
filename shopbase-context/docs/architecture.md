@@ -256,6 +256,27 @@ rows via catalog services, collect failures in the job's error report. One bad r
 **Reporting:** SQLAlchemy Core engine (read-only), SQL aggregation over the reporting views for daily
 sales, top products and low stock, returned as Pydantic DTOs and rendered on staff-only pages or as CSV.
 
+## 6a. Deployment (D35)
+
+`compose.prod.yml` runs the production image behind nginx:
+
+```
+browser --HTTPS--> nginx (proxy) --HTTP--> gunicorn (app, prod image) ---> PostgreSQL (db)
+                     |  /media/products/<32 hex>.webp from the media volume (read-only)
+                     |  any other /media/ path: 404 (import uploads stay private)
+                     +  X-Request-ID = nginx $request_id, X-Forwarded-Proto
+```
+
+- TLS ends at nginx; plain HTTP redirects to `SITE_URL`. Django trusts `X-Forwarded-Proto` only with
+  `TRUST_FORWARDED_PROTO=true`, and sends HSTS and `Secure` cookies.
+- Static files: WhiteNoise in the app (hashed names, compressed); media: nginx. Only the app writes
+  to the media volume.
+- The app's health check calls `/health/` over plain HTTP inside the container, so that path is
+  exempt from the HTTPS redirect (`SECURE_REDIRECT_EXEMPT`).
+- Migrations run as a one-off command before `up`, never automatically on start.
+- Own project name and volumes (`shopbase-prod`), settings in the git-ignored `.env.prod`, certificate
+  in the git-ignored `deploy/certs/`; `.dockerignore` keeps both out of images.
+
 ## 6. Cross-cutting conventions
 
 - **Validation boundary (D17):** Django forms validate HTTP input and build a Pydantic command; services
@@ -317,6 +338,6 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
     11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog): done
     11c customer emails: done
     11d documentation site (Zensical + mkdocstrings, D34): done
-    11e serving media in production (reverse proxy)
+    11e serving media in production (nginx in compose.prod.yml, D35): done
 
 Each slice ships with tests, an updated evaluation checklist and an updated `CLAUDE.md` status.

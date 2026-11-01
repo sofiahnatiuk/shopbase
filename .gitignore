@@ -21,3 +21,7 @@ db.sqlite3
 
 # Documentation site build output
 /site/
+
+# Production-like stack (compose.prod.yml): its settings and the TLS certificate
+.env.prod
+/deploy/certs/

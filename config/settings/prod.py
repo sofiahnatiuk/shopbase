@@ -17,6 +17,9 @@ DEBUG = False
 
 # Sensitive data in transit and in cookies (competency 6).
 SECURE_SSL_REDIRECT = env.secure_ssl_redirect
+# The container's health check calls the app directly over HTTP, not through the proxy; a
+# redirect to HTTPS would make it fail. The page shows only whether the database answers.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_HSTS_SECONDS = 31_536_000 if env.secure_ssl_redirect else 0
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
