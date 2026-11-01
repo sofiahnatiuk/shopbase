@@ -1,0 +1,16 @@
+[
+  {"model": "catalog.category", "pk": 101, "fields": {"name": "Tea", "slug": "tea", "parent": null}},
+  {"model": "catalog.category", "pk": 102, "fields": {"name": "Black tea", "slug": "black-tea", "parent": 101}},
+  {"model": "catalog.category", "pk": 103, "fields": {"name": "Green tea", "slug": "green-tea", "parent": 101}},
+  {"model": "catalog.category", "pk": 104, "fields": {"name": "Oolong", "slug": "oolong", "parent": 101}},
+  {"model": "catalog.category", "pk": 105, "fields": {"name": "Herbal tea", "slug": "herbal-tea", "parent": 101}},
+  {"model": "catalog.category", "pk": 106, "fields": {"name": "Coffee", "slug": "coffee", "parent": null}},
+  {"model": "catalog.category", "pk": 107, "fields": {"name": "Coffee beans", "slug": "coffee-beans", "parent": 106}},
+  {"model": "catalog.category", "pk": 108, "fields": {"name": "Ground coffee", "slug": "ground-coffee", "parent": 106}},
+  {"model": "catalog.category", "pk": 109, "fields": {"name": "Teaware and coffee gear", "slug": "gear", "parent": null}},
+  {"model": "catalog.category", "pk": 110, "fields": {"name": "Teapots and cups", "slug": "teapots-cups", "parent": 109}},
+  {"model": "catalog.category", "pk": 111, "fields": {"name": "Coffee makers", "slug": "coffee-makers", "parent": 109}},
+  {"model": "catalog.category", "pk": 112, "fields": {"name": "Sweets", "slug": "sweets", "parent": null}},
+  {"model": "catalog.category", "pk": 113, "fields": {"name": "Chocolate", "slug": "chocolate", "parent": 112}},
+  {"model": "catalog.category", "pk": 114, "fields": {"name": "Honey and jams", "slug": "honey-jams", "parent": 112}}
+]

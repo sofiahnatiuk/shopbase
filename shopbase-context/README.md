@@ -130,6 +130,25 @@ Retry refunds that failed because the gateway was down (also run by the schedule
 use "Retry refund" on the order's admin page):
 `docker compose run --rm web python manage.py retry_refunds`
 
+## Demo data
+
+`demo/` holds a small catalog for showing the shop: 14 categories (tea, coffee, gear, sweets and
+their subcategories) and 42 products with stock, including out-of-stock and low-stock items, one
+inactive product and two Ukrainian names. The categories load as a fixture (the importer only
+uses existing categories); the products go through the normal product import:
+
+```bash
+docker compose exec web python manage.py loaddata demo/categories.json
+```
+
+```bash
+docker compose exec web python manage.py import_products demo/products.csv --user you@example.com
+```
+
+`--user` is optional (any staff email). Running the import again changes nothing: rows match by
+SKU, so it reports them as unchanged. The fixture uses category ids 101-114; load it into a
+database whose categories do not already use those ids.
+
 ## Product imports
 
 Staff with the `imports.run_import` permission upload a file in the admin under **Imports →

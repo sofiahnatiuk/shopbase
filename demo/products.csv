@@ -1,0 +1,43 @@
+sku,name,description,price,category,is_active,on_hand
+BT-ASSAM,Assam Breakfast,"Strong, malty black tea from Assam, India. Takes milk well.",9.90,black-tea,yes,60
+BT-DARJ-FF,Darjeeling First Flush,"Light, flowery spring harvest from the Himalayan foothills.",18.50,black-tea,yes,25
+BT-CEYLON,Ceylon Orange Pekoe,"Bright, brisk black tea from the highlands of Sri Lanka.",8.40,black-tea,yes,45
+BT-LAPSANG,Lapsang Souchong,"Smoked over pine wood: a campfire in a cup.",12.80,black-tea,yes,3
+BT-EARL-CRM,Earl Grey Cream,"Black tea with bergamot and a hint of vanilla.",10.60,black-tea,yes,35
+BT-KEEMUN,Keemun,"Chinese black tea with notes of cocoa and dried fruit.",14.30,black-tea,yes,0
+GT-GUNPOWDER,Gunpowder,"Rolled green tea pellets that unfurl in the pot.",7.20,green-tea,yes,50
+GT-DRAGONWELL,Dragon Well (Longjing),"Pan-fired green tea from Hangzhou, nutty and sweet.",21.00,green-tea,yes,15
+GT-GYOKURO,Gyokuro,"Shade-grown Japanese green tea, rich in umami.",34.50,green-tea,yes,8
+GT-BANCHA,Bancha,"Everyday Japanese green tea, mild and low in caffeine.",6.90,green-tea,yes,70
+GT-JASMINE,Jasmine Pearls,"Green tea hand-rolled into pearls and scented with jasmine.",19.80,green-tea,yes,4
+OL-TIEGUANYIN,Tie Guan Yin,"Lightly oxidised oolong with a floral, creamy finish.",16.40,oolong,yes,20
+OL-DAHONGPAO,Da Hong Pao,"Roasted rock oolong from the Wuyi mountains.",27.90,oolong,yes,10
+OL-MILK,Milk Oolong,"Taiwanese oolong with a naturally buttery taste.",15.20,oolong,yes,0
+HT-CHAMOMILE,Chamomile,"Whole chamomile flowers for a calm evening.",5.80,herbal-tea,yes,80
+HT-PEPPERMINT,Peppermint,"Cooling peppermint leaves, caffeine free.",5.40,herbal-tea,yes,65
+HT-ROOIBOS,Rooibos Vanilla,"South African red bush with vanilla pieces.",7.60,herbal-tea,yes,40
+HT-LINDEN,Липовий цвіт,"Linden blossom from the Carpathians, a classic winter tea.",6.20,herbal-tea,yes,30
+HT-HIBISCUS,Hibiscus Berry,"Tart hibiscus with elderberry and rose hip.",6.80,herbal-tea,yes,2
+CB-ETHIOPIA,Ethiopia Yirgacheffe,"Washed arabica beans with citrus and jasmine notes. 250 g.",13.90,coffee-beans,yes,30
+CB-COLOMBIA,Colombia Supremo,"Balanced medium roast with caramel sweetness. 250 g.",11.50,coffee-beans,yes,45
+CB-BRAZIL,Brazil Santos,"Low-acid beans with chocolate and nut notes. 1 kg.",32.00,coffee-beans,yes,12
+CB-KENYA,Kenya AA,"Bright, winey acidity and blackcurrant notes. 250 g.",15.80,coffee-beans,yes,5
+CB-SUMATRA,Sumatra Mandheling,"Earthy dark roast with a heavy body. 250 g.",14.40,coffee-beans,no,20
+GC-ESPRESSO,Espresso Blend (ground),"Fine grind for espresso machines and moka pots. 250 g.",10.90,ground-coffee,yes,55
+GC-FILTER,Filter Roast (ground),"Medium grind for drip and pour-over. 250 g.",9.70,ground-coffee,yes,40
+GC-DECAF,Decaf Colombia (ground),"Swiss Water decaffeinated, medium grind. 250 g.",11.20,ground-coffee,yes,1
+TW-KYUSU,Kyusu Teapot,"Japanese side-handle clay teapot with a built-in strainer, 300 ml.",42.00,teapots-cups,yes,6
+TW-GAIWAN,Porcelain Gaiwan,"Lidded bowl for gongfu brewing, 150 ml.",24.50,teapots-cups,yes,9
+TW-CUPS-SET,Tea Cup Set (4 pcs),"Four glazed stoneware cups, 120 ml each.",29.90,teapots-cups,yes,14
+TW-INFUSER,Stainless Steel Infuser,"Fine mesh basket that fits most mugs.",8.50,teapots-cups,yes,100
+TW-GLASS-POT,Glass Teapot 800 ml,"Borosilicate glass teapot with a removable infuser.",31.00,teapots-cups,yes,0
+CM-FRENCH,French Press 1 l,"Double-walled steel French press for four cups.",36.00,coffee-makers,yes,11
+CM-MOKA,Moka Pot (6 cups),"Classic aluminium stovetop espresso maker.",27.50,coffee-makers,yes,18
+CM-V60,Pour-Over Dripper,"Ceramic cone dripper with spiral ribs, size 02.",19.90,coffee-makers,yes,22
+CM-GRINDER,Hand Coffee Grinder,"Conical steel burrs with stepless grind adjustment.",54.00,coffee-makers,yes,4
+SW-DARK-70,Dark Chocolate 70%,"Single-origin dark chocolate bar, 100 g.",4.90,chocolate,yes,90
+SW-MILK-HAZEL,Milk Chocolate with Hazelnuts,"Creamy milk chocolate with whole roasted hazelnuts, 100 g.",4.50,chocolate,yes,75
+SW-TRUFFLES,Assorted Truffles (12 pcs),"Handmade truffles: tea, coffee and caramel ganache.",17.80,chocolate,yes,3
+SW-HONEY-ACACIA,Acacia Honey,"Light, runny acacia honey from Ukrainian apiaries, 400 g.",9.30,honey-jams,yes,35
+SW-HONEY-BUCK,Гречаний мед,"Dark buckwheat honey with a rich, malty taste, 400 g.",8.80,honey-jams,yes,25
+SW-JAM-CHERRY,Sour Cherry Jam,"Small-batch jam with whole sour cherries, 300 g.",6.40,honey-jams,yes,0
