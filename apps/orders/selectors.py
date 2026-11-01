@@ -31,6 +31,8 @@ def orders_with_details(user) -> QuerySet[Order]:
 
 @dataclass(frozen=True)
 class TimelineStep:
+    """One entry of the customer's order history, with the time since the previous one."""
+
     label: str
     reason: str
     at: datetime

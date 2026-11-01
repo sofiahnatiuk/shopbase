@@ -12,10 +12,15 @@ from .gateways import PaymentGateway
 
 
 class UnknownGatewayError(LookupError):
-    pass
+    """No gateway with this code in ``settings.PAYMENT_GATEWAYS``."""
 
 
 def get_gateway(code: str) -> PaymentGateway:
+    """Build the gateway configured under ``code`` in ``settings.PAYMENT_GATEWAYS`` (Factory).
+
+    Raises:
+        UnknownGatewayError: no gateway has this code.
+    """
     try:
         config = settings.PAYMENT_GATEWAYS[code]
     except KeyError:

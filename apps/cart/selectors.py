@@ -14,6 +14,8 @@ from .models import CartItem
 
 
 class LineProblem(StrEnum):
+    """Why a cart line cannot be checked out as it is."""
+
     UNAVAILABLE = "unavailable"  # product no longer sold
     OUT_OF_STOCK = "out_of_stock"  # nothing left
     NOT_ENOUGH_STOCK = "not_enough_stock"  # fewer left than in the cart
@@ -21,6 +23,8 @@ class LineProblem(StrEnum):
 
 @dataclass(frozen=True)
 class CartLine:
+    """One cart line with the current price and stock, as the cart page shows it."""
+
     product: Product
     quantity: int
     unit_price: Decimal
@@ -34,6 +38,8 @@ class CartLine:
 
 @dataclass(frozen=True)
 class CartSummary:
+    """The whole cart: its lines, the subtotal at current prices and the number of units."""
+
     lines: list[CartLine]
     subtotal: Decimal
     item_count: int

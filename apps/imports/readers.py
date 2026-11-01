@@ -25,6 +25,8 @@ class ImportFileError(ShopBaseError):
 
 @dataclass(frozen=True)
 class RawRow:
+    """One row as read from the file: line number and data, or why it could not be read."""
+
     line: int  # line number in the file, as people count (header is line 1 in CSV)
     data: dict | None
     problem: str = ""
@@ -55,6 +57,7 @@ def _decode_errors_as_file_errors(rows: Iterator[RawRow]) -> Iterator[RawRow]:
 
 
 def read_csv(binary) -> Iterator[RawRow]:
+    """Read a UTF-8 CSV file row by row (a generator, so large files are never loaded at once)."""
     return _decode_errors_as_file_errors(_csv_rows(_text(binary)))
 
 
@@ -86,6 +89,7 @@ def _csv_rows(text) -> Iterator[RawRow]:
 
 
 def read_jsonl(binary) -> Iterator[RawRow]:
+    """Read a JSON Lines file (one JSON object per line) row by row, as a generator."""
     return _decode_errors_as_file_errors(_jsonl_rows(_text(binary)))
 
 

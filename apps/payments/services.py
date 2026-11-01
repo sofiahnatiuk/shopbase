@@ -33,6 +33,8 @@ Status = Payment.Status
 
 @dataclass(frozen=True)
 class PaymentResult:
+    """The outcome of a payment attempt (or refund) that ``orders`` acts on."""
+
     payment_id: int
     status: str
     failure_code: str = ""

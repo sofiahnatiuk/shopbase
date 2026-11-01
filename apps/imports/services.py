@@ -38,6 +38,11 @@ class _DryRunFinished(Exception):
 
 
 def format_for(filename: str) -> str:
+    """The import format for a file name, by its extension (``.csv`` or ``.jsonl``).
+
+    Raises:
+        ImportFileError: any other extension.
+    """
     try:
         return FORMATS_BY_EXTENSION[Path(filename).suffix.lower()]
     except KeyError:

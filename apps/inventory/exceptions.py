@@ -1,3 +1,5 @@
+"""Inventory errors."""
+
 from uuid import UUID
 
 from apps.common.exceptions import ShopBaseError
@@ -13,6 +15,8 @@ class InsufficientStockError(ShopBaseError):
 
 
 class ReservationNotFoundError(ShopBaseError):
+    """No reservation has this token."""
+
     def __init__(self, token: UUID) -> None:
         self.token = token
         super().__init__(f"No reservation with token {token}.")

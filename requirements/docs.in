@@ -1,0 +1,10 @@
+# Documentation site only (decision D13, revised in Step 3.11d): installed in the "docs"
+# Docker stage, never in the app images. The tools read the source code without importing
+# it, so the app's own dependencies are not needed here.
+# Compile to a pinned, hashed lock file:
+#   uv pip compile requirements/docs.in --universal --generate-hashes --python-version 3.12 -o requirements/docs.txt
+
+# Successor of Material for MkDocs (which is in maintenance mode); reads mkdocs.yml.
+zensical
+# API reference pages generated from docstrings.
+mkdocstrings-python

@@ -30,6 +30,8 @@ SCENARIOS = [
 
 @dataclass(frozen=True)
 class ChargeRequest:
+    """What a gateway is asked to charge. ``scenario`` picks the test outcome."""
+
     amount: Decimal
     currency: str
     idempotency_key: UUID
@@ -38,6 +40,8 @@ class ChargeRequest:
 
 @dataclass(frozen=True)
 class GatewayResponse:
+    """A gateway's answer to a charge: approved or not, its reference and a failure code."""
+
     approved: bool
     reference: str  # the provider's id for this charge
     failure_code: str = ""
@@ -48,6 +52,8 @@ class GatewayError(ShopBaseError):
 
 
 class PaymentGateway(Protocol):
+    """What every payment gateway offers (Strategy pattern): charge and refund."""
+
     code: ClassVar[str]
     label: ClassVar[str]
 
@@ -59,6 +65,8 @@ class PaymentGateway(Protocol):
 
 
 class TestCardGateway:
+    """A card gateway for test mode: the chosen scenario decides the answer."""
+
     __test__ = False  # "Test" in the name is not a pytest test class
     code = "test_card"
     label = _("Card (test mode)")
@@ -76,6 +84,8 @@ class TestCardGateway:
 
 
 class TestWalletGateway:
+    """A wallet gateway for test mode: declines a charge above its balance."""
+
     __test__ = False  # "Test" in the name is not a pytest test class
     code = "test_wallet"
     label = _("Wallet (test mode)")

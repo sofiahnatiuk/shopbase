@@ -316,7 +316,7 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
     11a request IDs and log redaction: done
     11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog): done
     11c customer emails: done
-    11d MkDocs Material + mkdocstrings
+    11d documentation site (Zensical + mkdocstrings, D34): done
     11e serving media in production (reverse proxy)
 
 Each slice ships with tests, an updated evaluation checklist and an updated `CLAUDE.md` status.

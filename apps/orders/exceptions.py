@@ -33,7 +33,7 @@ class CheckoutError(ShopBaseError):
 
 
 class EmptyCartError(CheckoutError):
-    pass
+    """Checkout with an empty cart."""
 
 
 class CartNotReadyError(CheckoutError):
@@ -41,17 +41,19 @@ class CartNotReadyError(CheckoutError):
 
 
 class AddressNotFoundError(CheckoutError):
-    pass
+    """The chosen delivery address is not one of the customer's."""
 
 
 class CouponNotUsableError(CheckoutError):
+    """The coupon cannot be applied; ``rejection`` says why."""
+
     def __init__(self, rejection) -> None:
         self.rejection = rejection
         super().__init__(f"The coupon cannot be used ({rejection}).")
 
 
 class OrderNotCancellableError(ShopBaseError):
-    pass
+    """The order is past the point where it can be cancelled."""
 
 
 class OrderNotPayableError(ShopBaseError):

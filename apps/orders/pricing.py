@@ -20,6 +20,8 @@ ZERO = Decimal("0.00")
 
 
 class DiscountStrategy(Protocol):
+    """How a discount is calculated (Strategy pattern); ``discount_strategy_for()`` picks one."""
+
     def discount(self, subtotal: Decimal) -> Decimal:
         """The amount to take off ``subtotal``: never negative, never more than ``subtotal``."""
         ...
@@ -27,12 +29,16 @@ class DiscountStrategy(Protocol):
 
 @dataclass(frozen=True)
 class NoDiscount:
+    """No coupon: nothing off."""
+
     def discount(self, subtotal: Decimal) -> Decimal:
         return ZERO
 
 
 @dataclass(frozen=True)
 class PercentageDiscount:
+    """A percentage of the subtotal, rounded once to whole cents (halves up)."""
+
     percent: Decimal
 
     def discount(self, subtotal: Decimal) -> Decimal:
@@ -45,6 +51,8 @@ class PercentageDiscount:
 
 @dataclass(frozen=True)
 class FixedAmountDiscount:
+    """A fixed amount off, never more than the subtotal."""
+
     amount: Decimal
 
     def discount(self, subtotal: Decimal) -> Decimal:
@@ -66,6 +74,8 @@ def discount_strategy_for(coupon: Coupon | None) -> DiscountStrategy:
 
 
 class CouponRejection(StrEnum):
+    """Why an entered coupon code was not applied."""
+
     NOT_FOUND = "not_found"
     INACTIVE = "inactive"
     NOT_STARTED = "not_started"
@@ -75,6 +85,8 @@ class CouponRejection(StrEnum):
 
 @dataclass(frozen=True)
 class PriceQuote:
+    """An order's price: subtotal, discount, total and what happened to the coupon."""
+
     subtotal: Decimal
     discount: Decimal
     total: Decimal

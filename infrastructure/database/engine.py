@@ -23,6 +23,7 @@ _lock = threading.Lock()
 
 
 def get_engine() -> Engine:
+    """The read-only SQLAlchemy engine for the reporting queries, one per database (cached)."""
     settings = connections["default"].settings_dict
     key = (
         settings["HOST"],

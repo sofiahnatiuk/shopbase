@@ -37,6 +37,7 @@ class DeliveryAddress:
 
 
 def create_shipment(order_id: int, address: DeliveryAddress) -> Shipment:
+    """Create the PENDING shipment for an order with a copy of the delivery address."""
     return Shipment.objects.create(
         order_id=order_id,
         recipient_name=address.recipient_name,
@@ -67,10 +68,16 @@ def _move(order_id: int, new: str, *, clock: Clock, **fields) -> Shipment:
 
 
 def mark_packed(order_id: int, *, clock: Clock = system_clock) -> Shipment:
+    """Move the order's shipment to PACKED."""
     return _move(order_id, Status.PACKED, clock=clock)
 
 
 def mark_shipped(order_id: int, tracking_number: str, *, clock: Clock = system_clock) -> Shipment:
+    """Move the order's shipment to SHIPPED with its tracking number.
+
+    Raises:
+        ValueError: the tracking number is empty.
+    """
     tracking_number = tracking_number.strip()
     if not tracking_number:
         raise ValueError("a tracking number is required")
@@ -78,6 +85,7 @@ def mark_shipped(order_id: int, tracking_number: str, *, clock: Clock = system_c
 
 
 def mark_delivered(order_id: int, *, clock: Clock = system_clock) -> Shipment:
+    """Move the order's shipment to DELIVERED."""
     return _move(order_id, Status.DELIVERED, clock=clock)
 
 

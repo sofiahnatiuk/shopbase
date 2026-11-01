@@ -13,6 +13,7 @@ from .validators import PHONE_OR_EMPTY_PATTERN, timezone_names
 
 
 def check_language(value: str) -> str:
+    """Accept only a code from ``settings.LANGUAGES`` (used by the ``Language`` type)."""
     if value not in {code for code, _name in settings.LANGUAGES}:
         raise ValueError("unsupported language")
     return value

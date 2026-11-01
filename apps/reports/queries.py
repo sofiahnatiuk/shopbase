@@ -73,6 +73,7 @@ LOW_STOCK_SQL = text(
 
 
 def daily_sales(period: ReportRange) -> list[DailySales]:
+    """Orders, revenue and discounts for every day of ``period``, days without sales included."""
     since, until = period.utc_bounds()
     params = {
         "first_day": period.start,
@@ -87,6 +88,7 @@ def daily_sales(period: ReportRange) -> list[DailySales]:
 
 
 def summarize(days: list[DailySales]) -> SalesSummary:
+    """Totals of a daily sales list, with the average order value."""
     orders = sum(day.orders for day in days)
     revenue = sum((day.revenue for day in days), Decimal(0))
     return SalesSummary(
@@ -98,6 +100,7 @@ def summarize(days: list[DailySales]) -> SalesSummary:
 
 
 def top_products(period: ReportRange, limit: int = 20) -> list[ProductSales]:
+    """The best-selling products in ``period`` by revenue, at most ``limit``."""
     since, until = period.utc_bounds()
     with get_engine().connect() as connection:
         rows = connection.execute(
@@ -107,6 +110,7 @@ def top_products(period: ReportRange, limit: int = 20) -> list[ProductSales]:
 
 
 def low_stock(threshold: int) -> list[StockLevel]:
+    """Active products with at most ``threshold`` units available, fewest first."""
     with get_engine().connect() as connection:
         rows = connection.execute(LOW_STOCK_SQL, {"threshold": threshold}).mappings()
         return [StockLevel.model_validate(dict(row)) for row in rows]

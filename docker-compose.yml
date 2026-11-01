@@ -49,6 +49,18 @@ services:
       retries: 5
       start_period: 20s
 
+  # The documentation site at http://localhost:8001, rebuilt on every change.
+  # Not started by default: docker compose --profile docs up docs
+  docs:
+    build:
+      context: .
+      target: docs
+    profiles: [docs]
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:8001:8001"
+
 volumes:
   postgres_data:
   media_data:

@@ -75,8 +75,8 @@ def place_order(user, command: CheckoutCommand, *, clock: Clock = system_clock) 
     Submitting the same checkout page again returns the order it already created.
 
     Raises:
-        CheckoutError subclasses for problems the customer can fix;
-        inventory.exceptions.InsufficientStockError if stock ran out since the cart was shown.
+        CheckoutError: a problem the customer can fix (a subclass says which).
+        InsufficientStockError: stock ran out since the cart was shown (from inventory).
     """
     # The cart lock also serialises two submits of the same page: the second one waits here,
     # then finds the first one's order below.
@@ -281,6 +281,11 @@ def pack_order(order: Order, *, actor, clock: Clock = system_clock) -> None:
 
 @transaction.atomic
 def ship_order(order: Order, tracking_number: str, *, actor, clock: Clock = system_clock) -> None:
+    """Staff ship a paid order with a tracking number: shipment and order become SHIPPED.
+
+    Raises:
+        OrderNotFulfillableError: the order is not paid.
+    """
     order = _lock(order)
     if order.status != Status.PAID:
         raise OrderNotFulfillableError(order.status)
@@ -296,6 +301,11 @@ def ship_order(order: Order, tracking_number: str, *, actor, clock: Clock = syst
 
 @transaction.atomic
 def deliver_order(order: Order, *, actor, clock: Clock = system_clock) -> None:
+    """Staff mark a shipped order delivered: shipment and order become DELIVERED.
+
+    Raises:
+        OrderNotFulfillableError: the order has not shipped.
+    """
     order = _lock(order)
     if order.status != Status.SHIPPED:
         raise OrderNotFulfillableError(order.status)

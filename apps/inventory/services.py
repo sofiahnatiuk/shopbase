@@ -40,6 +40,8 @@ Status = Reservation.Status
 
 @dataclass(frozen=True)
 class ReservationResult:
+    """A new reservation: its token (stored on the order) and when it expires."""
+
     token: uuid.UUID
     expires_at: datetime
 

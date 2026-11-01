@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class UpsertResult:
+    """The product after an upsert and what happened to it: created, updated or unchanged."""
+
     product: Product
     outcome: str  # "created", "updated" or "unchanged"
 

@@ -27,6 +27,7 @@ TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 def can_change(current: str, new: str) -> bool:
+    """Whether the transition table allows going from ``current`` to ``new``."""
     return new in TRANSITIONS[current]
 
 

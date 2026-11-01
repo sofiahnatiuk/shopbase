@@ -90,6 +90,7 @@ def set_quantity(user, command: CartLineCommand) -> CartItem | None:
 
 @transaction.atomic
 def remove_from_cart(user, product_id: int) -> None:
+    """Remove a product from the customer's cart; nothing happens if it is not there."""
     cart = lock_cart(user)
     cart.items.filter(product_id=product_id).delete()
 

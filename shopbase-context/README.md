@@ -9,6 +9,8 @@ Project rules and confirmed architectural decisions are in [`CLAUDE.md`](CLAUDE.
 Progress against the 25 technical competencies is tracked in
 [`docs/evaluation-checklist.md`](docs/evaluation-checklist.md).
 
+<!-- The documentation site's home page includes the README from here to the end. -->
+<!-- --8<-- [start:site] -->
 ## Status
 
 Foundation (Step 2) plus accounts (Steps 3.1 and 3.2): customer registration, login, logout, an
@@ -156,7 +158,7 @@ updates it. Product names and descriptions are not translated.
 To update the translations after changing or adding text, run in the dev container:
 
 ```bash
-docker compose run --rm web python manage.py makemessages -l uk --no-location --no-obsolete -i "tests/*" -i "venv/*" -i "staticfiles/*" -i "media/*" -i "shopbase-context/*" -i "docs/*"
+docker compose run --rm web python manage.py makemessages -l uk --no-location --no-obsolete -i "tests/*" -i "venv/*" -i "staticfiles/*" -i "media/*" -i "shopbase-context/*" -i "docs/*" -i "site/*"
 ```
 
 Translate the new entries in `locale/uk/LC_MESSAGES/django.po` (remove any `#, fuzzy` mark after
@@ -224,9 +226,31 @@ lines. A reverse proxy may send its own `X-Request-ID` (1-64 letters, digits, `.
 is then reused. Passwords, secrets, cookies, phone numbers and street lines are masked in log
 lines and tracebacks, and emails are shortened to `j***@example.com`.
 
+## Documentation site
+
+The architecture, the evaluation checklist and an API reference generated from the docstrings
+form a small documentation site. It is built by [Zensical](https://zensical.org) (the successor of
+Material for MkDocs) with mkdocstrings, from `mkdocs.yml` and the `docs/` folder, in its own small
+Docker image. To read it at http://localhost:8001 (rebuilt as you edit):
+
+```bash
+docker compose --profile docs up docs
+```
+
+To check it the way verification does (fails on any warning):
+
+```bash
+docker compose --profile docs run --rm docs zensical build --strict --clean
+```
+
+The output also must not contain `griffe:` lines (docstrings the tool could not read). The API
+pages list modules in `docs/reference/*.md`; `tests/unit/test_docs_reference.py` fails if a listed
+module disappears or a new `services`, `selectors` or `schemas` module is not listed.
+
 ## Updating dependencies
 
-Direct dependencies are listed in `requirements/base.in` and `requirements/dev.in`. The `.txt`
+Direct dependencies are listed in `requirements/base.in` and `requirements/dev.in` (the
+documentation tools separately in `requirements/docs.in`). The `.txt`
 files are fully pinned lock files with hashes, generated with
 [uv](https://docs.astral.sh/uv/) (pip-tools works the same way). Compile `base` first, because
 `dev` is constrained to its versions:
@@ -234,6 +258,7 @@ files are fully pinned lock files with hashes, generated with
 ```bash
 uv pip compile requirements/base.in --universal --generate-hashes --python-version 3.12 -o requirements/base.txt
 uv pip compile requirements/dev.in --universal --generate-hashes --python-version 3.12 --constraint requirements/base.txt -o requirements/dev.txt
+uv pip compile requirements/docs.in --universal --generate-hashes --python-version 3.12 -o requirements/docs.txt
 ```
 
 `--universal` makes one lock file that works on Windows, macOS and Linux, which matters because the
@@ -268,3 +293,4 @@ reverse proxy (set `TRUST_FORWARDED_PROTO=true` in that case).
 Uploaded media (product images) live on the `media_data` volume. Django serves them only in
 development (`DEBUG=True`); in production the reverse proxy must serve `/media/` from that
 volume. This is not set up yet.
+<!-- --8<-- [end:site] -->

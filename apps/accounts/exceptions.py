@@ -1,3 +1,5 @@
+"""Account errors."""
+
 from apps.common.exceptions import ShopBaseError
 
 

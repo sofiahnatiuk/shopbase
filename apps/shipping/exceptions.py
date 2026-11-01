@@ -1,3 +1,5 @@
+"""Shipping errors."""
+
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -7,6 +9,8 @@ from .models import Shipment
 
 
 class InvalidShipmentTransition(ShopBaseError):
+    """A shipment status change the shipping transition table does not allow."""
+
     def __init__(self, current: str, requested: str) -> None:
         self.current = current
         self.requested = requested

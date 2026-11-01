@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ProductSort(StrEnum):
+    """The orders the product list can be sorted in; the values appear in URLs."""
+
     # The values appear in URLs (?sort=price), so they stay short and stable.
     RELEVANCE = "relevance"
     NEWEST = "newest"

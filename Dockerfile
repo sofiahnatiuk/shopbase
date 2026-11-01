@@ -3,7 +3,8 @@
 # Stages:
 #   base  - Python + pinned runtime dependencies (installed with hash checking)
 #   dev   - base + test tooling; used by docker-compose.yml (source is bind-mounted)
-#   prod  - base + application code + collected static files, runs gunicorn as non-root
+#   docs  - only the documentation tools (requirements/docs.txt); the "docs" Compose service
+#   prod - base + application code + collected static files, runs gunicorn as non-root
 #
 # Build requirements/*.txt first (see README, "Updating dependencies").
 
@@ -26,7 +27,9 @@ FROM base AS dev
 
 # GNU gettext for makemessages/compilemessages. Only the dev image needs it: the compiled
 # catalogs (.mo) are committed, so the production image does not.
-RUN apt-get update  && apt-get install --yes --no-install-recommends gettext  && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+ && apt-get install --yes --no-install-recommends gettext \
+ && rm -rf /var/lib/apt/lists/*
 
 COPY requirements/dev.txt requirements/dev.txt
 RUN pip install --require-hashes -r requirements/dev.txt
@@ -38,6 +41,25 @@ RUN mkdir -p /app/media && chown app:app /app/media
 USER app
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+
+# The documentation site. Its own small image: the docs tools read the source without
+# importing it, so none of the app's dependencies are installed. Before "prod", because the
+# last stage is what a plain "docker build ." produces.
+FROM python:3.12-slim-bookworm AS docs
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+RUN useradd --create-home --uid 1000 app
+COPY requirements/docs.txt requirements/docs.txt
+RUN pip install --require-hashes -r requirements/docs.txt
+USER app
+EXPOSE 8001
+CMD ["zensical", "serve", "--dev-addr", "0.0.0.0:8001"]
 
 
 FROM base AS prod

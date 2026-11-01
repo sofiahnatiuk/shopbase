@@ -12,12 +12,16 @@ from django.utils import timezone
 
 
 class Clock(Protocol):
+    """Where services get the current time from (decision D23); tests pass a ``FakeClock``."""
+
     def now(self) -> datetime:
         """The current time, timezone-aware (UTC)."""
         ...
 
 
 class SystemClock:
+    """The real clock: Django's ``timezone.now()``."""
+
     def now(self) -> datetime:
         return timezone.now()
 

@@ -155,6 +155,7 @@ def update_address(address: Address, command: AddressCommand) -> Address:
 
 @transaction.atomic
 def set_default_address(address: Address) -> Address:
+    """Make ``address`` the customer's default; the previous default loses the flag."""
     _lock_for(address)
     if not address.is_default:
         _clear_default(address.user_id)

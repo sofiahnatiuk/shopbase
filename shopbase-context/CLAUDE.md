@@ -55,7 +55,7 @@ imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D33)
+## 5. Confirmed decisions (D1-D34)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -69,7 +69,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D10 Admin = customized Django admin + custom staff-only report views.
 - D11 Declined payment keeps the reservation; customer may retry until expiry. A management command `release_expired_reservations` cancels unpaid orders and releases stock. Clarified 2026-10-31 (per D8): the command belongs to the orders step; it calls `inventory.services.expire_reservations()` (returns the units and the expired tokens) and cancels the orders with those tokens.
 - D12 Product search: PostgreSQL full-text search (`simple` config). Revised 2026-10-31 (per D19): the search document is a generated column (`GeneratedField` of `SearchVector`, name/SKU weight A, description weight B) with a native `GinIndex`, both in a normal Django migration; no raw SQL or trigger is needed.
-- D13 Docs: MkDocs Material + mkdocstrings. Optional small read-only API with Django Ninja later, only after core features are done.
+- D13 Docs: MkDocs Material + mkdocstrings. Optional small read-only API with Django Ninja later, only after core features are done. Revised by D34 (Zensical, no Ninja API).
 - D14 Dependencies: `requirements/*.in` compiled with pip-tools (or `uv pip compile`) to pinned, hashed `.txt`.
 - D15 i18n covers UI strings, validation messages and emails (English + Ukrainian, incl. Ukrainian plural forms). Product content stays single-language.
 - D16 Static via WhiteNoise in the container; media on a Docker volume behind the storage abstraction.
@@ -90,6 +90,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D31 Step 3.11 split and request IDs (agreed 2026-10-31): 3.11a request IDs + log redaction, 3.11b i18n, 3.11c customer emails, 3.11d MkDocs, 3.11e production media; the optional Ninja API is not built. `RequestIdMiddleware` reuses a safe incoming `X-Request-ID` or makes a UUID; `RequestIdFilter` and `RedactingFilter` (`apps/common/log.py`) sit on the log handler. Error reports hide sensitive POST fields and service commands; a function using `sensitive_variables` opens its transaction with `with transaction.atomic()`, never as a decorator.
 - D32 i18n (agreed and built 2026-10-31): the language comes from Django's language cookie (set from the profile at login and on profile save, and by the footer switcher `accounts:set_language`, which also saves a customer's choice), then `Accept-Language`; a cookie, not the session, so the choice survives logout. No URL prefixes. English is the source language; only `locale/uk` has a catalog, `.po` and `.mo` committed, checked by tests. Messages that reach users through `str(error)` are `gettext_lazy`; stored status reasons stay English (`gettext_noop`) and are translated when shown. GNU gettext is installed in the dev image only.
 - D33 Customer emails (agreed and built 2026-11-01): placed, paid, shipped, cancelled (none for delivered), scheduled by `orders/status.py` with `transaction.on_commit` for every status change, built in `orders/emails.py` in the customer's language and timezone, plain text plus HTML alternative, links from `SITE_URL` (prod refuses localhost), no street lines. Sent synchronously after commit; failures are logged and never raised (an outbox table with retries is the upgrade path if mail must not be lost). SMTP settings from the environment.
+- D34 Documentation site (agreed and built 2026-11-01, revises D13): Zensical instead of Material for MkDocs (in maintenance mode), configured in `mkdocs.yml` so MkDocs + Material can still build it; mkdocstrings reads the code statically (no Django setup). Own `requirements/docs.in`/`docs.txt` and `docs` Docker stage, Compose service behind the `docs` profile (port 8001). `architecture.md` stays in `shopbase-context/docs/` and is included into the site; the home page includes the README from "Status" on. Verification: `zensical build --strict --clean` with no `griffe:` lines; `test_docs_reference` keeps `docs/reference/` and the code in step. No Django Ninja API.
 
 ## 6. Core workflows (summary)
 
@@ -123,7 +124,7 @@ Checkout, three phases so the gateway call never holds DB locks:
 | 17 | SQL aggregation | `reports` |
 | 18 | N+1 prevention | selectors + `assertNumQueries` tests |
 | 19 | Strategy + Factory | discount rules, payment gateways, `get_gateway()` |
-| 20 | API/tech docs | MkDocs + mkdocstrings (+ optional Ninja) |
+| 20 | API/tech docs | Zensical (MkDocs-compatible) + mkdocstrings, `mkdocs.yml`, `docs/reference/` |
 | 21 | SQLAlchemy engine | `infrastructure/database/engine.py` |
 | 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces |
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection |
@@ -153,7 +154,8 @@ Step 3.10 Reports (D30: read-only SQLAlchemy Core engine, reporting views via re
 Step 3.11a Request IDs and log redaction (D31: `RequestIdMiddleware`, `RequestIdFilter` and `RedactingFilter` on the log handler, `sensitive_post_parameters` / `sensitive_variables` for error reports): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate`, `pytest` (694 passed, incl. checks that fail without the decorators), `ruff check`, `ruff format --check`, `docker build --target prod`, live log lines against the dev database.
 Step 3.11b i18n (D32: `LocaleMiddleware`, language cookie from the profile and the footer switcher, Ukrainian catalog with plural forms, `.po` and `.mo` committed and tested, lazy error messages, translated status reasons): DONE. Verified 2026-11-01 in the dev container: `makemigrations --check`, `migrate`, `makemessages` (no change), `msgfmt --check`, `pytest` (718 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check in both languages at 375 px and 1280 px (2 issues found and fixed).
 Step 3.11c Customer emails (D33: placed/paid/shipped/cancelled emails after commit from the status module, customer's language and timezone, text + HTML, `SITE_URL`, SMTP settings): DONE. Verified 2026-11-01 in the dev container: `makemigrations --check`, `migrate`, `makemessages` (no change), `pytest` (734 passed, incl. checks that fail without `on_commit` or the language override), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, rendered emails checked in both languages at 375 px and 1280 px.
-Step 3.11d Docs (MkDocs Material + mkdocstrings, D13; API reference for services, selectors, schemas, gateways; `mkdocs build --strict` in verification): NEXT. Design to be agreed before coding. Then 3.11e production media.
+Step 3.11d Documentation site (D34: Zensical + mkdocstrings from `mkdocs.yml`, API reference for every app, `docs` image and Compose profile, docstrings completed, reference test): DONE. Verified 2026-11-01: `zensical build --strict --clean` (no warnings), `makemigrations --check`, `migrate`, `pytest` (776 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check of the site at 375 px and 1280 px (1 issue found and fixed).
+Step 3.11e Production media (reverse proxy serving `/media/` from the volume, `compose.prod.yml`): NEXT. Design to be agreed before coding.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

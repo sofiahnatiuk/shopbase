@@ -24,6 +24,8 @@ def available_quantities(product_ids) -> dict[int, int]:
 
 @dataclass(frozen=True)
 class Mismatch:
+    """A stock figure that does not match what the ledger and reservations say it should be."""
+
     product_id: int
     field: str  # "on_hand" or "reserved"
     stored: int
