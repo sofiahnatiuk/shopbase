@@ -11,6 +11,8 @@ import uuid
 
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 
 from apps.cart.selectors import get_cart_summary
 from apps.cart.services import lock_cart, remove_purchased
@@ -82,18 +84,18 @@ def place_order(user, command: CheckoutCommand, *, clock: Clock = system_clock) 
     existing = Order.objects.filter(checkout_key=command.checkout_key).first()
     if existing is not None:
         if existing.user_id != user.pk:
-            raise CheckoutError("This checkout page is not valid any more. Please try again.")
+            raise CheckoutError(_("This checkout page is not valid any more. Please try again."))
         return existing
 
     address = user.addresses.filter(pk=command.address_id).first()
     if address is None:
-        raise AddressNotFoundError("Choose one of your delivery addresses.")
+        raise AddressNotFoundError(_("Choose one of your delivery addresses."))
 
     cart = get_cart_summary(user)
     if not cart.lines:
-        raise EmptyCartError("Your cart is empty.")
+        raise EmptyCartError(_("Your cart is empty."))
     if not cart.can_checkout:
-        raise CartNotReadyError("Some products in your cart need your attention first.")
+        raise CartNotReadyError(_("Some products in your cart need your attention first."))
 
     price = quote(cart.subtotal, command.coupon_code, clock=clock)
     if price.coupon_rejection is not None:
@@ -149,7 +151,7 @@ def cancel_order(order: Order, *, reason: str, actor=None, clock: Clock = system
     """Cancel an order that is still waiting for payment and put its stock back on sale."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != Status.PENDING_PAYMENT:
-        raise OrderNotCancellableError("Only orders awaiting payment can be cancelled.")
+        raise OrderNotCancellableError(_("Only orders awaiting payment can be cancelled."))
     release_reservation(order.reservation_token)
     _cancel(order, reason=reason, actor=actor, clock=clock)
     logger.info("Order cancelled: number=%s", order.number)
@@ -177,7 +179,7 @@ def cancel_expired_orders(*, clock: Clock = system_clock) -> list[str]:
             order = Order.objects.select_for_update().get(pk=order_id)
             if order.status != Status.PENDING_PAYMENT:  # paid or cancelled meanwhile
                 continue
-            _cancel(order, reason="Payment time ran out", clock=clock)
+            _cancel(order, reason=gettext_noop("Payment time ran out"), clock=clock)
             cancelled.append(order.number)
     if cancelled:
         logger.info("Expired orders cancelled: %s", len(cancelled))
@@ -239,10 +241,14 @@ def _fulfil_paid_order(order: Order, *, clock: Clock) -> bool:
         commit_reservation(order.reservation_token)
     except ReservationNotActiveError:
         # The expiry job released the stock before the money arrived; it may be sold already.
-        _cancel(order, reason="Paid after the reservation expired; payment refunded", clock=clock)
+        _cancel(
+            order,
+            reason=gettext_noop("Paid after the reservation expired; payment refunded"),
+            clock=clock,
+        )
         logger.warning("Paid after expiry, refunding: number=%s", order.number)
         return False
-    change_status(order, Status.PAID, reason="Payment received", clock=clock)
+    change_status(order, Status.PAID, reason=gettext_noop("Payment received"), clock=clock)
     remove_purchased(order.user, dict(order.items.values_list("product_id", "quantity")))
     logger.info("Order paid: number=%s", order.number)
     return True
@@ -278,11 +284,11 @@ def ship_order(order: Order, tracking_number: str, *, actor, clock: Clock = syst
     order = _lock(order)
     if order.status != Status.PAID:
         raise OrderNotFulfillableError(order.status)
-    shipment = shipping.mark_shipped(order.pk, tracking_number, clock=clock)
+    shipping.mark_shipped(order.pk, tracking_number, clock=clock)
     change_status(
         order,
         Status.SHIPPED,
-        reason=f"Shipped, tracking number {shipment.tracking_number}",
+        reason=gettext_noop("Shipped"),
         actor=actor,
         clock=clock,
     )
@@ -294,7 +300,9 @@ def deliver_order(order: Order, *, actor, clock: Clock = system_clock) -> None:
     if order.status != Status.SHIPPED:
         raise OrderNotFulfillableError(order.status)
     shipping.mark_delivered(order.pk, clock=clock)
-    change_status(order, Status.DELIVERED, reason="Delivered", actor=actor, clock=clock)
+    change_status(
+        order, Status.DELIVERED, reason=gettext_noop("Delivered"), actor=actor, clock=clock
+    )
 
 
 def staff_cancel_order(
@@ -317,7 +325,7 @@ def staff_cancel_order(
             _cancel(locked, reason=reason, actor=actor, clock=clock)
             return None
         if locked.status != Status.PAID:
-            raise OrderNotCancellableError("Shipped or finished orders cannot be cancelled.")
+            raise OrderNotCancellableError(_("Shipped or finished orders cannot be cancelled."))
         _cancel(locked, reason=reason, actor=actor, clock=clock)
         return_sold_units(
             dict(locked.items.values_list("product_id", "quantity")),

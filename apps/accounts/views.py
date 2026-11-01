@@ -4,18 +4,28 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils import translation
 from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView, TemplateView, View
 
 from .exceptions import EmailAlreadyRegisteredError
-from .forms import AddressForm, EmailAuthenticationForm, ProfileForm, RegistrationForm
+from .forms import (
+    AddressForm,
+    EmailAuthenticationForm,
+    LanguageForm,
+    ProfileForm,
+    RegistrationForm,
+)
 from .models import Address
 from .services import (
     add_address,
+    change_language,
     delete_address,
     ensure_profile,
     register_user,
@@ -23,7 +33,7 @@ from .services import (
     update_address,
     update_profile,
 )
-from .session import remember_timezone
+from .session import remember_language, remember_timezone, use_language
 
 # Keeps these POST values out of error reports (the debug page, mails to admins). Django's
 # LoginView already hides all of its POST data.
@@ -45,7 +55,7 @@ class RegisterView(FormView):
 
     def form_valid(self, form):
         try:
-            user = register_user(form.to_command())
+            user = register_user(form.to_command(language=translation.get_language()))
         except EmailAlreadyRegisteredError:
             # Trade-off: telling the visitor the address is taken reveals that it has an
             # account (user enumeration). A shop needs this feedback to be usable; the
@@ -55,13 +65,19 @@ class RegisterView(FormView):
 
         login(self.request, user)
         messages.success(self.request, _("Welcome! Your account has been created."))
-        return super().form_valid(form)
+        return remember_language(super().form_valid(form), translation.get_language())
 
 
 class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = EmailAuthenticationForm
     redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        # From now on, pages are shown in the customer's preferred language (the admin
+        # login does not do this; staff keep their browser's language there).
+        response = super().form_valid(form)
+        return remember_language(response, ensure_profile(form.get_user()).language)
 
 
 class AccountView(LoginRequiredMixin, TemplateView):
@@ -90,8 +106,10 @@ class ProfileUpdateView(LoginRequiredMixin, FormView):
         profile = update_profile(self.request.user, form.to_command())
         # Takes effect from the next request, which is the redirect below.
         remember_timezone(self.request, profile)
+        # Already in the new language, so the message below is too.
+        use_language(self.request, profile.language)
         messages.success(self.request, _("Your profile has been saved."))
-        return super().form_valid(form)
+        return remember_language(super().form_valid(form), profile.language)
 
 
 class OwnAddressMixin(LoginRequiredMixin):
@@ -156,3 +174,25 @@ class AddressSetDefaultView(OwnAddressMixin, View):
         set_default_address(self.get_address())
         messages.success(request, _("Your default address has been changed."))
         return redirect("accounts:account")
+
+
+class SetLanguageView(View):
+    """The language switcher. Unlike Django's ``set_language`` it also saves the choice in
+    the customer's profile, otherwise the next login would switch back."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        form = LanguageForm(request.POST)
+        if not form.is_valid():
+            return HttpResponseBadRequest()
+        language = form.cleaned_data["language"]
+        # Only back to a page of this site: "next" comes from the browser.
+        target = form.cleaned_data["next"]
+        if not url_has_allowed_host_and_scheme(
+            target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            target = "/"
+        if request.user.is_authenticated:
+            change_language(request.user, language)
+        return remember_language(redirect(target), language)

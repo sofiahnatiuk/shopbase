@@ -51,7 +51,7 @@ def test_invalid_range_shows_an_error(client, django_user_model):
 
     response = client.get(reverse("reports:sales"), {"start": "2026-02-01", "end": "2026-01-01"})
 
-    assert "the end date is before the start date" in response.content.decode()
+    assert "The end date is before the start date." in response.content.decode()
 
 
 @pytest.mark.parametrize(

@@ -6,6 +6,7 @@ from django.template.response import TemplateResponse
 from django.urls import path
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext_lazy
 
 from apps.payments.models import Payment
 from apps.shipping.exceptions import InvalidShipmentTransition
@@ -164,6 +165,7 @@ class OrderAdmin(admin.ModelAdmin):
     # --- bulk actions on the list --------------------------------------------------
 
     def _bulk(self, request, queryset, service, done_message):
+        """``done_message`` is an ``ngettext_lazy`` with a ``count`` placeholder."""
         done, skipped = 0, []
         for order in queryset:
             try:
@@ -172,6 +174,7 @@ class OrderAdmin(admin.ModelAdmin):
             except STAFF_ERRORS:
                 skipped.append(order.number)
         if done:
+            # A lazy plural picks its form from the "count" value when formatted.
             self.message_user(request, done_message % {"count": done}, messages.SUCCESS)
         if skipped:
             self.message_user(
@@ -183,11 +186,25 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.action(permissions=["fulfil"], description=_("Mark selected orders packed"))
     def mark_packed(self, request, queryset):
-        self._bulk(request, queryset, pack_order, _("%(count)d order(s) marked packed."))
+        self._bulk(
+            request,
+            queryset,
+            pack_order,
+            ngettext_lazy(
+                "%(count)d order marked packed.", "%(count)d orders marked packed.", "count"
+            ),
+        )
 
     @admin.action(permissions=["fulfil"], description=_("Mark selected orders delivered"))
     def mark_delivered(self, request, queryset):
-        self._bulk(request, queryset, deliver_order, _("%(count)d order(s) marked delivered."))
+        self._bulk(
+            request,
+            queryset,
+            deliver_order,
+            ngettext_lazy(
+                "%(count)d order marked delivered.", "%(count)d orders marked delivered.", "count"
+            ),
+        )
 
     # --- buttons on the order page -------------------------------------------------
 

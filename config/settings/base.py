@@ -49,6 +49,11 @@ MIDDLEWARE = [
     # WhiteNoise serves static files from the app container (decision D16).
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Picks the language: Django's language cookie (set from the customer's profile at
+    # login and by the language switcher), then the browser's Accept-Language, then
+    # LANGUAGE_CODE. After the session middleware and before CommonMiddleware, as Django
+    # requires.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -113,7 +118,7 @@ LOGIN_REDIRECT_URL = "accounts:account"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 # Internationalization and time. UI languages: English and Ukrainian (decision D15).
-# LocaleMiddleware is added together with the first translated pages.
+# English is the source language, so only Ukrainian has a catalog (locale/uk).
 
 LANGUAGE_CODE = "en"
 LANGUAGES = [
@@ -121,6 +126,9 @@ LANGUAGES = [
     ("uk", "Українська"),
 ]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+# The language cookie outlives the session, so the choice survives logging out.
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
+LANGUAGE_COOKIE_SAMESITE = "Lax"
 USE_I18N = True
 
 # Timezone-aware datetimes everywhere, stored in UTC.

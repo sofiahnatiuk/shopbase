@@ -24,6 +24,10 @@ RUN pip install --require-hashes -r requirements/base.txt
 
 FROM base AS dev
 
+# GNU gettext for makemessages/compilemessages. Only the dev image needs it: the compiled
+# catalogs (.mo) are committed, so the production image does not.
+RUN apt-get update  && apt-get install --yes --no-install-recommends gettext  && rm -rf /var/lib/apt/lists/*
+
 COPY requirements/dev.txt requirements/dev.txt
 RUN pip install --require-hashes -r requirements/dev.txt
 

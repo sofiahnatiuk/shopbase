@@ -33,7 +33,7 @@ def register_user(command: RegistrationCommand) -> User:
                 last_name=command.last_name,
             )
             # Same transaction: there is never an account without a profile.
-            CustomerProfile.objects.create(user=user)
+            CustomerProfile.objects.create(user=user, language=command.language)
     except IntegrityError as error:
         # Only translate the error we expect. Any other integrity problem is a bug
         # and must not be reported to the visitor as "email already registered".
@@ -69,6 +69,20 @@ def update_profile(user: User, command: ProfileUpdateCommand) -> CustomerProfile
     profile.save(update_fields=["phone", "language", "timezone"])
     # No field values in the log: the phone number is personal data.
     logger.info("Customer profile updated: user id=%s", user.pk)
+    return profile
+
+
+def change_language(user: User, language: str) -> CustomerProfile:
+    """Save the language chosen with the language switcher as the preferred language.
+
+    ``language`` must already be one of settings.LANGUAGES (the database CHECK
+    constraint rejects anything else).
+    """
+    profile = ensure_profile(user)
+    if profile.language != language:
+        profile.language = language
+        profile.save(update_fields=["language"])
+        logger.info("Preferred language changed: user id=%s language=%s", user.pk, language)
     return profile
 
 

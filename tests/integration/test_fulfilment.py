@@ -99,7 +99,7 @@ def test_pack_ship_deliver(paid, staff, clock):
     assert (order.status, shipment(order).delivered_at) == (Status.DELIVERED, clock.now())
     history = list(order.history.values_list("to_status", "reason", "actor"))
     assert history[-2:] == [
-        (Status.SHIPPED, "Shipped, tracking number UA123456789", staff.pk),
+        (Status.SHIPPED, "Shipped", staff.pk),
         (Status.DELIVERED, "Delivered", staff.pk),
     ]
 

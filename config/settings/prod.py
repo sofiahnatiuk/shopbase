@@ -17,6 +17,7 @@ SECURE_SSL_REDIRECT = env.secure_ssl_redirect
 SECURE_HSTS_SECONDS = 31_536_000 if env.secure_ssl_redirect else 0
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+LANGUAGE_COOKIE_SECURE = True
 
 # Only trust X-Forwarded-Proto when a reverse proxy we control sets it;
 # otherwise clients could spoof HTTPS.

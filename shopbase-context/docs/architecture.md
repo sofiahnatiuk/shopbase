@@ -12,7 +12,7 @@ config/            Django project: settings/{env,base,dev,test,prod}.py, urls, w
 apps/              Business apps (modular monolith, one PostgreSQL database)
 infrastructure/    database/ (SQLAlchemy engine, sql/*.sql), payments/ (mock gateways + factory),
                    storage/ (image checks and re-encoding; done)  -- others created when first needed
-templates/ static/ locale/{en,uk}/
+templates/ static/ locale/uk/
 tests/             unit/ (no DB), integration/ (PostgreSQL), functional/, fakes/ (test doubles)
 docs/              this file, evaluation-checklist.md, MkDocs sources (planned)
 requirements/      *.in (direct deps) + compiled hashed *.txt
@@ -276,8 +276,14 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
   are encrypted with Fernet keys (D18) by `apps.common.fields.EncryptedTextField`. Keys come from
   `FIELD_ENCRYPTION_KEYS` (first encrypts, all decrypt; a saved row moves to the newest key). Encrypted
   columns cannot be filtered, sorted or indexed, so the field allows only `isnull` lookups.
-- **i18n (D15):** mark all UI strings, validation messages and emails; English + Ukrainian; product content
-  stays single-language. Compiling `.po` files needs GNU gettext (`msgfmt`) installed.
+- **i18n (D15, D32):** English is the source language; `locale/uk` holds the Ukrainian catalog,
+  committed as `.po` and compiled `.mo` (tests check both). `LocaleMiddleware` reads Django's language
+  cookie, then `Accept-Language`. `accounts` sets the cookie from the profile at login and on profile
+  save, and through the footer switcher (`accounts:set_language`, which also saves a customer's
+  choice). Error messages shown with `str(error)` are `gettext_lazy`; data stays in English in the
+  database (status reasons are `gettext_noop` and translated when shown; staff-typed text and import
+  errors are shown as written). Product content stays single-language. `makemessages` and
+  `compilemessages` need GNU gettext (in the dev image only).
 - **Tests:** PostgreSQL for anything touching the database. External boundaries (payment gateway, clock,
   storage) are replaced with fakes from `tests/fakes/` via dependency injection.
 
@@ -301,7 +307,7 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
 10. Reports: done
 11. Docs and polish, in parts:
     11a request IDs and log redaction: done
-    11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog)
+    11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog): done
     11c customer emails
     11d MkDocs Material + mkdocstrings
     11e serving media in production (reverse proxy)

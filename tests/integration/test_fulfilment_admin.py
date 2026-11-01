@@ -135,7 +135,7 @@ def test_a_wrong_status_shows_an_error_instead_of_failing(client, django_user_mo
     response = client.post(url("deliver", paid), follow=True)  # not shipped yet
 
     assert response.status_code == 200
-    assert "cannot be done for an order that is paid" in response.content.decode()
+    assert "cannot be done for an order with status “Paid”" in response.content.decode()
 
 
 # --- bulk actions and the list -----------------------------------------------------
@@ -154,7 +154,7 @@ def test_bulk_mark_packed_skips_orders_in_the_wrong_status(client, django_user_m
     )
 
     content = response.content.decode()
-    assert "1 order(s) marked packed." in content
+    assert "1 order marked packed." in content
     assert f"Skipped (not in the right status): {second.number}" in content
 
 

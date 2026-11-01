@@ -1,4 +1,16 @@
+"""Order errors. Messages that reach customers or staff are lazy translations, so ``str()``
+gives them in the language active where they are shown, not where they were raised."""
+
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
+
 from apps.common.exceptions import ShopBaseError
+
+from .models import Order
+
+
+def _status_label(status: str):
+    return Order.Status(status).label
 
 
 class InvalidStatusTransition(ShopBaseError):
@@ -7,7 +19,13 @@ class InvalidStatusTransition(ShopBaseError):
     def __init__(self, current: str, requested: str) -> None:
         self.current = current
         self.requested = requested
-        super().__init__(f"An order cannot go from {current} to {requested}.")
+        super().__init__(
+            format_lazy(
+                _("An order cannot go from “{current}” to “{requested}”."),
+                current=_status_label(current),
+                requested=_status_label(requested),
+            )
+        )
 
 
 class CheckoutError(ShopBaseError):
@@ -41,7 +59,11 @@ class OrderNotPayableError(ShopBaseError):
 
     def __init__(self, status: str) -> None:
         self.status = status
-        super().__init__(f"An order that is {status} cannot be paid.")
+        super().__init__(
+            format_lazy(
+                _("An order with status “{status}” cannot be paid."), status=_status_label(status)
+            )
+        )
 
 
 class OrderNotFulfillableError(ShopBaseError):
@@ -49,4 +71,9 @@ class OrderNotFulfillableError(ShopBaseError):
 
     def __init__(self, status: str) -> None:
         self.status = status
-        super().__init__(f"This cannot be done for an order that is {status}.")
+        super().__init__(
+            format_lazy(
+                _("This cannot be done for an order with status “{status}”."),
+                status=_status_label(status),
+            )
+        )

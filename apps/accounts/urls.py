@@ -16,6 +16,7 @@ urlpatterns = [
         views.AddressSetDefaultView.as_view(),
         name="address_set_default",
     ),
+    path("language/", views.SetLanguageView.as_view(), name="set_language"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("login/", views.LoginView.as_view(), name="login"),
     # Logging out changes state, so Django 5 accepts POST only (no logout via a link or

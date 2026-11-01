@@ -5,7 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext_lazy, gettext_noop
 from django.views import View
 
 from apps.cart.selectors import get_cart_summary
@@ -110,7 +110,9 @@ class CancelOrderView(LoginRequiredMixin, View):
     def post(self, request, number):
         order = get_object_or_404(Order, user=request.user, number=number)
         try:
-            cancel_order(order, reason="Cancelled by the customer", actor=request.user)
+            cancel_order(
+                order, reason=gettext_noop("Cancelled by the customer"), actor=request.user
+            )
         except OrderNotCancellableError:
             messages.error(request, _("This order can no longer be cancelled."))
         else:

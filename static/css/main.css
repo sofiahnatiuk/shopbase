@@ -302,6 +302,18 @@ button:hover,
   color: var(--color-accent-hover);
 }
 
+/* The active language is plain text-coloured and not underlined: it is where you are. */
+.link-button[aria-pressed="true"] {
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.site-footer {
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
 /* Forms. Django's {{ form.as_div }} renders one <div> per field: label, help text,
    errors, input. These rules style that markup without custom widgets. */
 .form {

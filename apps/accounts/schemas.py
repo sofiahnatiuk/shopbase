@@ -4,10 +4,22 @@ Forms validate what the browser sent, then build one of these commands; services
 accept only the command, never raw form data or ``request`` objects.
 """
 
+from typing import Annotated
+
 from django.conf import settings
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from .validators import PHONE_OR_EMPTY_PATTERN, timezone_names
+
+
+def check_language(value: str) -> str:
+    if value not in {code for code, _name in settings.LANGUAGES}:
+        raise ValueError("unsupported language")
+    return value
+
+
+# A code from settings.LANGUAGES, e.g. "uk".
+Language = Annotated[str, AfterValidator(check_language)]
 
 
 class RegistrationCommand(BaseModel):
@@ -22,6 +34,8 @@ class RegistrationCommand(BaseModel):
     password: SecretStr = Field(min_length=1)
     first_name: str = Field(default="", max_length=150)
     last_name: str = Field(default="", max_length=150)
+    # The language the visitor was browsing in becomes the profile's preferred language.
+    language: Language = settings.LANGUAGE_CODE
 
     @field_validator("email", "first_name", "last_name", mode="before")
     @classmethod
@@ -44,15 +58,8 @@ class ProfileUpdateCommand(BaseModel):
 
     # "" or E.164, the same rule as the model field's validator.
     phone: str = Field(default="", pattern=PHONE_OR_EMPTY_PATTERN)
-    language: str
+    language: Language
     timezone: str
-
-    @field_validator("language")
-    @classmethod
-    def known_language(cls, value: str) -> str:
-        if value not in {code for code, _name in settings.LANGUAGES}:
-            raise ValueError("unsupported language")
-        return value
 
     @field_validator("timezone")
     @classmethod

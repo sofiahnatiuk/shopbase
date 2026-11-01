@@ -39,7 +39,7 @@ Python 3.12, Django 5.2 LTS, PostgreSQL, psycopg 3, Django ORM (normal operation
 config/                 Django project (settings/{base,dev,test,prod}.py, urls, wsgi, asgi)
 apps/                   common, accounts, catalog, inventory, cart, orders, payments, shipping, imports, reports
 infrastructure/         database/ (SQLAlchemy engine, sql/*.sql), payments/ (mock gateways, factory), storage/
-templates/ static/ locale/{en,uk}/ tests/{unit,integration,functional,fakes}/ docs/ requirements/
+templates/ static/ locale/uk/ tests/{unit,integration,functional,fakes}/ docs/ requirements/
 ```
 
 Each app: `models.py`, `services.py` (writes + business rules), `selectors.py` (complex reads), `forms.py`, `schemas.py` (Pydantic), `views.py` (thin), `urls.py`, `admin.py`.
@@ -55,7 +55,7 @@ imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
 ```
 
-## 5. Confirmed decisions (D1-D31)
+## 5. Confirmed decisions (D1-D32)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -88,6 +88,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D29 Product imports (agreed and built 2026-10-31): CSV and JSON Lines, read as generators row by row; admin upload runs immediately within 5 MB / 20,000 rows, the `import_products` command has no limit (no task queue). Rows upsert by SKU through `catalog.services.upsert_product` (empty cell = unchanged; category by existing slug only) and set stock through `inventory.services.set_on_hand` (ADJUSTMENT). Each row has its own savepoint; a dry run is one transaction rolled back at the end. Prices need a dot decimal. Errors stored on `ImportJob` (max 1000) and downloadable as CSV. No images in imports (fetching URLs would let a file make the server request arbitrary addresses).
 - D30 Reports (agreed and built 2026-10-31): SQLAlchemy Core engine built from Django's database settings, read-only enforced by PostgreSQL (`SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` on connect); report SQL reads only the reporting views from `reports/0002`. A sale is an order that is paid, shipped or delivered, dated by `paid_at`; days are days in the viewer's timezone. Staff pages at `/staff/reports/` in the admin's look, permission `reports.view_reports` (on a `managed = False` model), CSV export. Low stock threshold `SHOP_LOW_STOCK_LEVEL` shared with the storefront.
 - D31 Step 3.11 split and request IDs (agreed 2026-10-31): 3.11a request IDs + log redaction, 3.11b i18n, 3.11c customer emails, 3.11d MkDocs, 3.11e production media; the optional Ninja API is not built. `RequestIdMiddleware` reuses a safe incoming `X-Request-ID` or makes a UUID; `RequestIdFilter` and `RedactingFilter` (`apps/common/log.py`) sit on the log handler. Error reports hide sensitive POST fields and service commands; a function using `sensitive_variables` opens its transaction with `with transaction.atomic()`, never as a decorator.
+- D32 i18n (agreed and built 2026-10-31): the language comes from Django's language cookie (set from the profile at login and on profile save, and by the footer switcher `accounts:set_language`, which also saves a customer's choice), then `Accept-Language`; a cookie, not the session, so the choice survives logout. No URL prefixes. English is the source language; only `locale/uk` has a catalog, `.po` and `.mo` committed, checked by tests. Messages that reach users through `str(error)` are `gettext_lazy`; stored status reasons stay English (`gettext_noop`) and are translated when shown. GNU gettext is installed in the dev image only.
 
 ## 6. Core workflows (summary)
 
@@ -126,7 +127,7 @@ Checkout, three phases so the gateway call never holds DB locks:
 | 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces |
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs |
-| 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` |
+| 25 | i18n | gettext, LocaleMiddleware, `locale/uk` |
 
 Mark each item done in `docs/evaluation-checklist.md` (created in Step 2) as it is implemented and tested.
 
@@ -149,7 +150,8 @@ Step 3.8 Shipping + admin (D28: shipment workflow and transition table with trac
 Step 3.9 Imports (D29: `ImportJob`, streaming CSV/JSON Lines readers, `ProductRow` validation, `catalog.services.upsert_product`, `inventory.services.set_on_hand`, per-row savepoints, whole-file dry run, admin upload with error table and CSV download, `import_products` command, example files in `docs/imports/`): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (imports reversed and re-applied), `pytest` (632 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check of an upload with deliberate mistakes (2 issues found and fixed).
 Step 3.10 Reports (D30: read-only SQLAlchemy Core engine, reporting views via reversible `RunSQL`, `text()` queries for daily sales / top products / low stock, Pydantic DTOs, staff report pages with CSV export): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate` (reports reversed and re-applied), `pytest` (662 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check of the report pages against the demo data (3 issues found and fixed).
 Step 3.11a Request IDs and log redaction (D31: `RequestIdMiddleware`, `RequestIdFilter` and `RedactingFilter` on the log handler, `sensitive_post_parameters` / `sensitive_variables` for error reports): DONE. Verified 2026-10-31 in the dev container: `makemigrations --check`, `migrate`, `pytest` (694 passed, incl. checks that fail without the decorators), `ruff check`, `ruff format --check`, `docker build --target prod`, live log lines against the dev database.
-Step 3.11b i18n (LocaleMiddleware, active language from the profile via the session, language switcher, Ukrainian catalog with plural forms, `.po` and `.mo` committed with a staleness test): NEXT. Then 3.11c emails, 3.11d MkDocs, 3.11e production media.
+Step 3.11b i18n (D32: `LocaleMiddleware`, language cookie from the profile and the footer switcher, Ukrainian catalog with plural forms, `.po` and `.mo` committed and tested, lazy error messages, translated status reasons): DONE. Verified 2026-11-01 in the dev container: `makemigrations --check`, `migrate`, `makemessages` (no change), `msgfmt --check`, `pytest` (718 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check in both languages at 375 px and 1280 px (2 issues found and fixed).
+Step 3.11c Customer emails (order placed, paid, shipped, cancelled; in the customer's language, after commit, failures logged): NEXT. Design to be agreed before coding. Then 3.11d MkDocs, 3.11e production media.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.

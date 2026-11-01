@@ -5,6 +5,8 @@ Every status change goes through ``change_status()``, which refuses anything not
 can no longer be cancelled (returns would be a separate process).
 """
 
+from django.utils.translation import gettext_noop
+
 from apps.common.clock import Clock, system_clock
 
 from .exceptions import InvalidStatusTransition
@@ -31,7 +33,7 @@ def record_placed(order: Order, *, clock: Clock = system_clock, actor=None) -> N
         order=order,
         from_status="",
         to_status=order.status,
-        reason="Order placed",
+        reason=gettext_noop("Order placed"),
         actor=actor,
         created_at=clock.now(),
     )

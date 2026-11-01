@@ -94,7 +94,8 @@
             <li>
               <strong>{{ step.label }}</strong>
               <span class="muted">{{ step.at|date:"DATETIME_FORMAT" }}{% if step.previous_at %} · {% if step.after.total_seconds < 60 %}{% translate "less than a minute later" %}{% else %}{% blocktranslate with duration=step.previous_at|timesince:step.at %}{{ duration }} later{% endblocktranslate %}{% endif %}{% endif %}</span>
-              {% if step.reason %}<span>{{ step.reason }}</span>{% endif %}
+              {# Reasons are stored in English; the shop's own ones are in the catalog (gettext_noop), a reason typed by staff is shown as written. #}
+              {% if step.reason %}<span>{% translate step.reason %}</span>{% endif %}
             </li>
           {% endfor %}
         </ol>

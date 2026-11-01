@@ -30,7 +30,7 @@ exists. Update this file whenever a feature step finishes.
 | 22 | Modular structure | `apps/` namespace, dependency graph, service interfaces | Partial | `apps/` namespace with `common`, `accounts`, `catalog`, `inventory`, `cart`. Dependencies follow `common <- accounts, catalog <- inventory <- cart`; inventory never imports orders (D8). Catalog templates reach inventory and cart only through their template tags (`stock_badge`, `add_to_cart`); one documented exception: catalog queries join inventory's `stock` relation by name. Reads in `selectors.py`, writes in `services.py`. `orders` orchestrates checkout through other apps' services (`cart.lock_cart`, `inventory.reserve/release`, `shipping.create_shipment`); `shipping` is a leaf app that references the order by label only and takes plain `DeliveryAddress` values, so it imports neither orders nor accounts. `payments` is a leaf app (order by label, never changes order status; returns `PaymentResult`); gateways live in `infrastructure/payments`; `orders.pay_order` orchestrates payments, inventory and cart. `shipping` services take an order id and plain values and never import orders; `orders` coordinates both status machines in one transaction (`ship_order`, `deliver_order`, `staff_cancel_order`); inventory gained `return_sold_units()` with a free-text reference. `imports` writes only through `catalog.services.upsert_product` (new in 3.9) and `inventory.services.set_on_hand`, as the dependency rules say. |
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection | Done | Fakes in `tests/fakes/`: `FakeClock` (injected via `clock=`, D23), `FakeGateway` (injected via `gateway=`; records calls and can run code "while the gateway is busy", used to run the expiry job or a cancel mid-payment without threads), in-memory image uploads; Django's `InMemoryStorage` in test settings; per-run encryption keys. Real-concurrency tests (`transaction=True`) for stock, cart, checkout and double-clicked payments, each checked to fail when the protection is removed. |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs | Done | Imports: `ProductRow`, `ProductUpsertCommand`, CSV and JSON Lines readers, JSON/CSV error reports. Reports: Pydantic DTOs `ReportRange` (validated period and timezone), `DailySales`, `SalesSummary`, `ProductSales`, `StockLevel`, built from SQL rows with `model_validate`, rendered as pages and as CSV downloads (UTF-8 with BOM). |
-| 25 | i18n | gettext, LocaleMiddleware, `locale/{en,uk}` | Partial | `LANGUAGES`, `LOCALE_PATHS`, `locale/{en,uk}` and translatable model labels. Templates and forms mark strings for translation. No catalogs or `LocaleMiddleware` yet. |
+| 25 | i18n | gettext, LocaleMiddleware, `locale/uk` | Done | `LocaleMiddleware` picks the language from Django's language cookie, then `Accept-Language`, then English. The cookie is set from the profile at login and on profile save, and by the footer switcher (POST, known codes only, safe `next`; saves the profile for customers); registration stores the language the visitor browsed in. `locale/uk/LC_MESSAGES/django.po` (447 messages, Django's Ukrainian `Plural-Forms`: 1 товар / 3 товари / 5 товарів / 21 товар) and the compiled `.mo` are committed; tests fail on untranslated, fuzzy or invalid entries and on a stale `.mo`. Error messages shown via `str(error)` are lazy translations; stored status reasons stay English (`gettext_noop`) and are translated on the order page; dates and money follow the language (`1 612,65 USD`). Admin pseudo-plurals ("order(s)") replaced by `ngettext_lazy`. |
 
 ## Verification log
 
@@ -415,3 +415,32 @@ Found and fixed:
   with `with transaction.atomic():` inside the function.
 - The first version of the service test read the plain-text report, which has no local variables,
   and so passed even without the decorator; it now checks the frame variables.
+
+Step 3.11b (i18n), run on 2026-10-31 and 2026-11-01 by Claude in the dev image (now with GNU
+gettext) against the Compose `db` service, as above.
+
+| Check | Result |
+|---|---|
+| `python manage.py makemigrations --check --dry-run` / `check` | Pass (no model changes) |
+| `python manage.py migrate` | Pass (nothing to apply) |
+| `makemessages -l uk --no-location` | Pass: the committed `.po` and `.mo` are unchanged by it |
+| `msgfmt --check --statistics` | 447 translated messages, no warnings |
+| `pytest` | Pass: 718 passed (24 new: `test_i18n`, `test_translation_catalog`) |
+| `ruff check .` / `ruff format --check .` | Pass (202 files) |
+| `check_stock_ledger` | Pass |
+| `docker build --target prod .` | Pass; the image contains `locale/uk/LC_MESSAGES/django.mo` |
+| Browser check (product list, orders, order page, cart, profile; switcher both ways) at 1280 px and 375 px | Pass after two fixes, below. No horizontal scroll at 375 px |
+
+Mutation checks: without `use_language` in the profile view, the "message in the new language"
+test fails; changing the `.po` without recompiling fails the staleness test.
+
+Found and fixed:
+- The switcher showed "Англійська" for English: `get_available_languages` translates the names.
+  Each language is now named in itself (`get_language_info_list`, `name_local`), and tested.
+- "через 1 хвилина" on the order timeline: Django's `timesince` gives the nominative, which
+  "через" cannot take. Now "минуло: 1 хвилина".
+- Tests: requests through the test client left their language active on the thread, so a later
+  test ran in Ukrainian. `tests/conftest.py` resets the language after every test.
+- `compilemessages` without `--ignore venv` also recompiled Django's catalogs in the local,
+  git-ignored `venv/` visible through the bind mount (same sources, no effect); the documented
+  command now passes `--ignore venv`.

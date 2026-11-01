@@ -1,0 +1,1476 @@
+# Ukrainian translations for ShopBase. English is the source language.
+# Update: python manage.py makemessages -l uk --no-location (see README), then compilemessages.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ShopBase\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-31 20:38+0000\n"
+"PO-Revision-Date: 2026-10-31 21:00+0000\n"
+"Last-Translator: ShopBase\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != "
+"11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % "
+"100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
+"(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
+msgid "Personal info"
+msgstr "Особисті дані"
+
+msgid "Permissions"
+msgstr "Права доступу"
+
+msgid "Important dates"
+msgstr "Важливі дати"
+
+msgid "Email address"
+msgstr "Електронна пошта"
+
+msgid "First name"
+msgstr "Ім’я"
+
+msgid "Last name"
+msgstr "Прізвище"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Password confirmation"
+msgstr "Підтвердження пароля"
+
+msgid "Enter the same password as before, for verification."
+msgstr "Введіть той самий пароль ще раз для перевірки."
+
+msgid "The two password fields didn't match."
+msgstr "Паролі не збігаються."
+
+msgid "Phone number"
+msgstr "Номер телефону"
+
+msgid ""
+"International format with the country code, for example +380 67 123 4567."
+msgstr "Міжнародний формат із кодом країни, наприклад +380 67 123 4567."
+
+msgid "Preferred language"
+msgstr "Мова інтерфейсу"
+
+msgid "Timezone"
+msgstr "Часовий пояс"
+
+msgid "Dates and times on the site are shown in this timezone."
+msgstr "Дати й час на сайті показуються в цьому часовому поясі."
+
+msgid "Recipient name"
+msgstr "Ім’я отримувача"
+
+msgid "Address line 1"
+msgstr "Адреса, рядок 1"
+
+msgid "Street, house number"
+msgstr "Вулиця, номер будинку"
+
+msgid "Address line 2"
+msgstr "Адреса, рядок 2"
+
+msgid "Apartment, floor, entrance (optional)"
+msgstr "Квартира, поверх, під’їзд (необов’язково)"
+
+msgid "City"
+msgstr "Місто"
+
+msgid "Postal code"
+msgstr "Поштовий індекс"
+
+msgid "Country"
+msgstr "Країна"
+
+msgid "Use as my default address"
+msgstr "Зробити адресою за замовчуванням"
+
+msgid "To change your default address, make another address the default."
+msgstr "Щоб змінити адресу за замовчуванням, зробіть основною іншу адресу."
+
+msgid "email address"
+msgstr "електронна пошта"
+
+msgid "first name"
+msgstr "ім’я"
+
+msgid "last name"
+msgstr "прізвище"
+
+msgid "staff status"
+msgstr "статус персоналу"
+
+msgid "active"
+msgstr "активний"
+
+msgid "date joined"
+msgstr "дата реєстрації"
+
+msgid "user"
+msgstr "користувач"
+
+msgid "users"
+msgstr "користувачі"
+
+msgid "A user with this email address already exists."
+msgstr "Користувач із цією електронною поштою вже існує."
+
+msgid "phone number"
+msgstr "номер телефону"
+
+msgid "preferred language"
+msgstr "мова інтерфейсу"
+
+msgid "timezone"
+msgstr "часовий пояс"
+
+msgid "customer profile"
+msgstr "профіль покупця"
+
+msgid "customer profiles"
+msgstr "профілі покупців"
+
+msgid "recipient name"
+msgstr "ім’я отримувача"
+
+msgid "address line 1"
+msgstr "адреса, рядок 1"
+
+msgid "address line 2"
+msgstr "адреса, рядок 2"
+
+msgid "city"
+msgstr "місто"
+
+msgid "postal code"
+msgstr "поштовий індекс"
+
+msgid "country"
+msgstr "країна"
+
+msgid "default address"
+msgstr "адреса за замовчуванням"
+
+msgid "address"
+msgstr "адреса"
+
+msgid "addresses"
+msgstr "адреси"
+
+msgid "This customer already has a default address."
+msgstr "У цього покупця вже є адреса за замовчуванням."
+
+msgid ""
+"Enter the phone number in international format, for example +380 67 123 4567."
+msgstr ""
+"Введіть номер телефону в міжнародному форматі, наприклад +380 67 123 4567."
+
+#, python-format
+msgid "%(value)s is not a known timezone."
+msgstr "%(value)s — невідомий часовий пояс."
+
+msgid "An account with this email address already exists."
+msgstr "Обліковий запис із цією електронною поштою вже існує."
+
+msgid "Welcome! Your account has been created."
+msgstr "Вітаємо! Ваш обліковий запис створено."
+
+msgid "Your profile has been saved."
+msgstr "Профіль збережено."
+
+msgid "The address has been added."
+msgstr "Адресу додано."
+
+msgid "The address has been saved."
+msgstr "Адресу збережено."
+
+msgid "The address has been deleted."
+msgstr "Адресу видалено."
+
+msgid "Your default address has been changed."
+msgstr "Адресу за замовчуванням змінено."
+
+msgid "Quantity"
+msgstr "Кількість"
+
+msgid "customer"
+msgstr "покупець"
+
+msgid "created"
+msgstr "створено"
+
+msgid "updated"
+msgstr "оновлено"
+
+msgid "cart"
+msgstr "кошик"
+
+msgid "carts"
+msgstr "кошики"
+
+msgid "product"
+msgstr "товар"
+
+msgid "quantity"
+msgstr "кількість"
+
+msgid "price when added"
+msgstr "ціна під час додавання"
+
+msgid "added"
+msgstr "додано"
+
+msgid "cart item"
+msgstr "позиція кошика"
+
+msgid "cart items"
+msgstr "позиції кошика"
+
+msgid "Sorry, this product is out of stock."
+msgstr "На жаль, цього товару немає в наявності."
+
+#, python-format
+msgid "Sorry, only %(available)d left in stock."
+msgstr "На жаль, у наявності лише %(available)d шт."
+
+#, python-format
+msgid "You can order at most %(limit)d of one product."
+msgstr "Одного товару можна замовити не більше ніж %(limit)d шт."
+
+msgid "This product is not in your cart."
+msgstr "Цього товару немає у вашому кошику."
+
+msgid "This product is not available."
+msgstr "Цей товар недоступний."
+
+msgid "Enter a quantity between 1 and the limit shown."
+msgstr "Введіть кількість від 1 до вказаного ліміту."
+
+msgid "Added to your cart."
+msgstr "Додано до кошика."
+
+msgid "Enter a valid quantity."
+msgstr "Введіть правильну кількість."
+
+msgid "Your cart has been updated."
+msgstr "Кошик оновлено."
+
+msgid "The product has been removed from your cart."
+msgstr "Товар видалено з кошика."
+
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+msgid "Activate selected products"
+msgstr "Активувати вибрані товари"
+
+msgid "Deactivate selected products"
+msgstr "Деактивувати вибрані товари"
+
+#, python-format
+msgid "%(count)d product activated."
+msgid_plural "%(count)d products activated."
+msgstr[0] "%(count)d товар активовано."
+msgstr[1] "%(count)d товари активовано."
+msgstr[2] "%(count)d товарів активовано."
+msgstr[3] "%(count)d товару активовано."
+
+#, python-format
+msgid "%(count)d product deactivated."
+msgid_plural "%(count)d products deactivated."
+msgstr[0] "%(count)d товар деактивовано."
+msgstr[1] "%(count)d товари деактивовано."
+msgstr[2] "%(count)d товарів деактивовано."
+msgstr[3] "%(count)d товару деактивовано."
+
+msgid "Search"
+msgstr "Пошук"
+
+msgid "Search products"
+msgstr "Пошук товарів"
+
+msgid "Category"
+msgstr "Категорія"
+
+msgid "All categories"
+msgstr "Усі категорії"
+
+msgid "Price from"
+msgstr "Ціна від"
+
+msgid "Price to"
+msgstr "Ціна до"
+
+msgid "Sort by"
+msgstr "Сортувати"
+
+msgid "Best match / newest"
+msgstr "За відповідністю / новизною"
+
+msgid "Price: low to high"
+msgstr "Ціна: від низької до високої"
+
+msgid "Price: high to low"
+msgstr "Ціна: від високої до низької"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Newest"
+msgstr "Найновіші"
+
+msgid "The upper price must not be lower than the lower price."
+msgstr "Верхня межа ціни не може бути меншою за нижню."
+
+msgid "name"
+msgstr "назва"
+
+msgid "slug"
+msgstr "slug (адреса)"
+
+msgid "Leave empty to generate it from the name."
+msgstr "Залиште порожнім, щоб створити з назви."
+
+msgid "parent category"
+msgstr "батьківська категорія"
+
+msgid "category"
+msgstr "категорія"
+
+msgid "categories"
+msgstr "категорії"
+
+msgid "A category cannot be its own parent."
+msgstr "Категорія не може бути власною батьківською категорією."
+
+msgid "A category cannot be placed inside one of its own subcategories."
+msgstr "Категорію не можна вкласти в її власну підкатегорію."
+
+msgid "SKU"
+msgstr "Артикул"
+
+msgid "Stock keeping unit, stored in upper case."
+msgstr "Артикул товару, зберігається великими літерами."
+
+msgid "description"
+msgstr "опис"
+
+msgid "price"
+msgstr "ціна"
+
+msgid "Inactive products are hidden from the shop."
+msgstr "Неактивні товари приховані в магазині."
+
+msgid "products"
+msgstr "товари"
+
+msgid "The price must be greater than zero."
+msgstr "Ціна має бути більшою за нуль."
+
+msgid "image"
+msgstr "зображення"
+
+msgid "width"
+msgstr "ширина"
+
+msgid "height"
+msgstr "висота"
+
+msgid "alternative text"
+msgstr "альтернативний текст"
+
+msgid "Describes the picture for screen readers and when it cannot load."
+msgstr ""
+"Опис зображення для екранних читачів і на випадок, якщо воно не "
+"завантажиться."
+
+msgid "position"
+msgstr "позиція"
+
+msgid "main image"
+msgstr "головне зображення"
+
+msgid "Shown in product lists."
+msgstr "Показується у списках товарів."
+
+msgid "product image"
+msgstr "зображення товару"
+
+msgid "product images"
+msgstr "зображення товарів"
+
+msgid "This product already has a main image."
+msgstr "Цей товар уже має головне зображення."
+
+#, python-format
+msgid "Only one row can have “%(label)s” ticked."
+msgstr "Позначку “%(label)s” можна поставити лише в одному рядку."
+
+#, python-format
+msgid ""
+"Import finished: %(created)d created, %(updated)d updated, %(failed)d failed."
+msgstr ""
+"Імпорт завершено: створено %(created)d, оновлено %(updated)d, з помилками "
+"%(failed)d."
+
+msgid "errors"
+msgstr "помилки"
+
+msgid "Download as CSV"
+msgstr "Завантажити як CSV"
+
+msgid "Line"
+msgstr "Рядок"
+
+msgid "Field"
+msgstr "Поле"
+
+msgid "Message"
+msgstr "Повідомлення"
+
+msgid ""
+"A .csv or .jsonl file, at most 5 MB. Columns: sku (required), name, "
+"description, price, category (slug), is_active, on_hand. Empty cells leave a "
+"product unchanged."
+msgstr ""
+"Файл .csv або .jsonl, не більше 5 МБ. Стовпці: sku (обов’язковий), name, "
+"description, price, category (slug), is_active, on_hand. Порожні клітинки "
+"залишають товар без змін."
+
+#, python-format
+msgid "The file is larger than %(limit)d MB. Use the import_products command."
+msgstr "Файл більший за %(limit)d МБ. Скористайтеся командою import_products."
+
+msgid "Pending"
+msgstr "Очікує"
+
+msgid "Running"
+msgstr "Виконується"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Failed"
+msgstr "Помилка"
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "JSON Lines"
+msgstr "JSON Lines"
+
+msgid "file"
+msgstr "файл"
+
+msgid "file name"
+msgstr "назва файлу"
+
+msgid "format"
+msgstr "формат"
+
+msgid "dry run"
+msgstr "пробний запуск"
+
+msgid "Check every row and report, but save nothing."
+msgstr "Перевірити кожен рядок і показати звіт, нічого не зберігаючи."
+
+msgid "status"
+msgstr "статус"
+
+msgid "rows read"
+msgstr "прочитано рядків"
+
+msgid "products created"
+msgstr "створено товарів"
+
+msgid "products updated"
+msgstr "оновлено товарів"
+
+msgid "products unchanged"
+msgstr "товарів без змін"
+
+msgid "rows failed"
+msgstr "рядків із помилками"
+
+msgid "file error"
+msgstr "помилка файлу"
+
+msgid "started by"
+msgstr "запустив"
+
+msgid "uploaded"
+msgstr "завантажено"
+
+msgid "started"
+msgstr "розпочато"
+
+msgid "finished"
+msgstr "завершено"
+
+msgid "product import"
+msgstr "імпорт товарів"
+
+msgid "product imports"
+msgstr "імпорти товарів"
+
+msgid "Can run product imports"
+msgstr "Може імпортувати товари"
+
+msgid "Restock (goods received)"
+msgstr "Поповнення (надходження товару)"
+
+msgid "Adjustment (stocktake, damage, loss)"
+msgstr "Коригування (інвентаризація, пошкодження, втрата)"
+
+msgid "Change on hand by"
+msgstr "Змінити кількість на складі на"
+
+msgid ""
+"Positive to add units, negative to remove them. Leave empty for no change."
+msgstr ""
+"Додатне число додає одиниці, від’ємне — списує. Залиште порожнім, щоб нічого "
+"не змінювати."
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Note"
+msgstr "Примітка"
+
+msgid "A restock adds units; use an adjustment to remove them."
+msgstr ""
+"Поповнення лише додає одиниці; для списання скористайтеся коригуванням."
+
+#, python-format
+msgid "Only %(available)d unreserved units can be removed."
+msgstr "Можна списати лише %(available)d незарезервованих од."
+
+msgid "stock level"
+msgstr "наявність"
+
+msgid "Out of stock"
+msgstr "Немає в наявності"
+
+msgid "Low stock"
+msgstr "Закінчується"
+
+msgid "available"
+msgstr "доступно"
+
+msgid "on hand"
+msgstr "на складі"
+
+msgid "reserved"
+msgstr "зарезервовано"
+
+msgid "stock item"
+msgstr "складська позиція"
+
+msgid "stock items"
+msgstr "складські позиції"
+
+msgid "Restock"
+msgstr "Поповнення"
+
+msgid "Adjustment"
+msgstr "Коригування"
+
+msgid "Reserve"
+msgstr "Резервування"
+
+msgid "Release"
+msgstr "Зняття резерву"
+
+msgid "Expire"
+msgstr "Закінчення резерву"
+
+msgid "Sale"
+msgstr "Продаж"
+
+msgid "Return"
+msgstr "Повернення"
+
+msgid "kind"
+msgstr "тип"
+
+msgid "on hand change"
+msgstr "зміна на складі"
+
+msgid "reserved change"
+msgstr "зміна резерву"
+
+msgid "reference"
+msgstr "посилання"
+
+msgid "note"
+msgstr "примітка"
+
+msgid "changed by"
+msgstr "змінив"
+
+msgid "time"
+msgstr "час"
+
+msgid "stock movement"
+msgstr "рух товару"
+
+msgid "stock movements"
+msgstr "рух товарів"
+
+msgid "Active"
+msgstr "Активний"
+
+msgid "Committed"
+msgstr "Підтверджено"
+
+msgid "Released"
+msgstr "Знято"
+
+msgid "Expired"
+msgstr "Минув"
+
+msgid "token"
+msgstr "токен"
+
+msgid "expires"
+msgstr "спливає"
+
+msgid "reservation"
+msgstr "резерв"
+
+msgid "reservations"
+msgstr "резерви"
+
+msgid "usable now"
+msgstr "діє зараз"
+
+msgid "Yes"
+msgstr "Так"
+
+msgid "No"
+msgstr "Ні"
+
+msgid "shipment status"
+msgstr "статус відправлення"
+
+msgid "shipment"
+msgstr "відправлення"
+
+#, python-format
+msgid "Skipped (not in the right status): %(numbers)s"
+msgstr "Пропущено (невідповідний статус): %(numbers)s"
+
+msgid "Mark selected orders packed"
+msgstr "Позначити вибрані замовлення як запаковані"
+
+#, python-format
+msgid "%(count)d order marked packed."
+msgid_plural "%(count)d orders marked packed."
+msgstr[0] "%(count)d замовлення позначено як запаковане."
+msgstr[1] "%(count)d замовлення позначено як запаковані."
+msgstr[2] "%(count)d замовлень позначено як запаковані."
+msgstr[3] "%(count)d замовлення позначено як запаковані."
+
+msgid "Mark selected orders delivered"
+msgstr "Позначити вибрані замовлення як доставлені"
+
+#, python-format
+msgid "%(count)d order marked delivered."
+msgid_plural "%(count)d orders marked delivered."
+msgstr[0] "%(count)d замовлення позначено як доставлене."
+msgstr[1] "%(count)d замовлення позначено як доставлені."
+msgstr[2] "%(count)d замовлень позначено як доставлені."
+msgstr[3] "%(count)d замовлення позначено як доставлені."
+
+msgid "Marked packed."
+msgstr "Позначено як запаковане."
+
+msgid "Marked delivered."
+msgstr "Позначено як доставлене."
+
+#, python-format
+msgid "Shipped with tracking number %(tracking)s."
+msgstr "Відправлено, номер для відстеження %(tracking)s."
+
+#, python-format
+msgid "Ship order %(number)s"
+msgstr "Відправити замовлення %(number)s"
+
+msgid "Order cancelled and stock returned, but the refund failed. Retry it."
+msgstr ""
+"Замовлення скасовано, товар повернуто на склад, але повернення коштів не "
+"вдалося. Спробуйте ще раз."
+
+msgid "Order cancelled."
+msgstr "Замовлення скасовано."
+
+#, python-format
+msgid "Cancel order %(number)s"
+msgstr "Скасувати замовлення %(number)s"
+
+#, python-brace-format
+msgid "An order cannot go from “{current}” to “{requested}”."
+msgstr "Замовлення не може перейти зі статусу “{current}” у “{requested}”."
+
+#, python-brace-format
+msgid "An order with status “{status}” cannot be paid."
+msgstr "Замовлення зі статусом “{status}” не можна оплатити."
+
+#, python-brace-format
+msgid "This cannot be done for an order with status “{status}”."
+msgstr "Для замовлення зі статусом “{status}” це неможливо."
+
+msgid "Deliver to"
+msgstr "Доставити на адресу"
+
+msgid "Coupon code"
+msgstr "Промокод"
+
+msgid "Pay with"
+msgstr "Спосіб оплати"
+
+msgid "Test mode: simulate"
+msgstr "Тестовий режим: імітувати"
+
+msgid "Tracking number"
+msgstr "Номер для відстеження"
+
+msgid ""
+"Shown in the order history. A paid order is refunded and its items restocked."
+msgstr ""
+"Показується в історії замовлення. За оплачене замовлення кошти повертаються, "
+"а товари — на склад."
+
+msgid "Percentage of the order"
+msgstr "Відсоток від замовлення"
+
+msgid "Fixed amount off the order"
+msgstr "Фіксована знижка на замовлення"
+
+msgid "code"
+msgstr "код"
+
+msgid "value"
+msgstr "значення"
+
+msgid "valid from"
+msgstr "діє з"
+
+msgid "valid until"
+msgstr "діє до"
+
+msgid "Leave empty for no end date."
+msgstr "Залиште порожнім, якщо без кінцевої дати."
+
+msgid "minimum order"
+msgstr "мінімальне замовлення"
+
+msgid "The coupon applies only to orders of at least this amount."
+msgstr "Промокод діє лише для замовлень на суму не меншу за цю."
+
+msgid "coupon"
+msgstr "промокод"
+
+msgid "coupons"
+msgstr "промокоди"
+
+msgid "A coupon with this code already exists."
+msgstr "Промокод із таким кодом уже існує."
+
+msgid "A percentage cannot be more than 100."
+msgstr "Відсоток не може перевищувати 100."
+
+msgid "The end date must be after the start date."
+msgstr "Дата завершення має бути пізнішою за дату початку."
+
+msgid "Awaiting payment"
+msgstr "Очікує оплати"
+
+msgid "Paid"
+msgstr "Оплачено"
+
+msgid "Shipped"
+msgstr "Відправлено"
+
+msgid "Delivered"
+msgstr "Доставлено"
+
+msgid "Cancelled"
+msgstr "Скасовано"
+
+msgid "number"
+msgstr "номер"
+
+msgid "currency"
+msgstr "валюта"
+
+msgid "subtotal"
+msgstr "сума товарів"
+
+msgid "discount"
+msgstr "знижка"
+
+msgid "total"
+msgstr "разом"
+
+msgid "reservation token"
+msgstr "токен резерву"
+
+msgid "checkout key"
+msgstr "ключ оформлення"
+
+msgid "placed"
+msgstr "оформлено"
+
+msgid "paid"
+msgstr "оплачено"
+
+msgid "cancelled"
+msgstr "скасовано"
+
+msgid "order"
+msgstr "замовлення"
+
+msgid "orders"
+msgstr "замовлення"
+
+msgid "Can pack, ship and mark orders delivered"
+msgstr "Може пакувати, відправляти й позначати замовлення доставленими"
+
+msgid "Can cancel paid orders and refund them"
+msgstr "Може скасовувати оплачені замовлення з поверненням коштів"
+
+msgid "product name"
+msgstr "назва товару"
+
+msgid "unit price"
+msgstr "ціна за одиницю"
+
+msgid "line total"
+msgstr "сума позиції"
+
+msgid "order item"
+msgstr "позиція замовлення"
+
+msgid "order items"
+msgstr "позиції замовлення"
+
+msgid "from"
+msgstr "з"
+
+msgid "to"
+msgstr "на"
+
+msgid "reason"
+msgstr "причина"
+
+msgid "status change"
+msgstr "зміна статусу"
+
+msgid "status history"
+msgstr "історія статусів"
+
+msgid "This checkout page is not valid any more. Please try again."
+msgstr "Ця сторінка оформлення вже недійсна. Спробуйте ще раз."
+
+msgid "Choose one of your delivery addresses."
+msgstr "Виберіть одну зі своїх адрес доставки."
+
+msgid "Your cart is empty."
+msgstr "Ваш кошик порожній."
+
+msgid "Some products in your cart need your attention first."
+msgstr "Спершу перевірте деякі товари у кошику."
+
+msgid "Only orders awaiting payment can be cancelled."
+msgstr "Скасувати можна лише замовлення, що очікують оплати."
+
+msgid "Payment time ran out"
+msgstr "Час на оплату минув"
+
+msgid "Paid after the reservation expired; payment refunded"
+msgstr "Оплачено після закінчення резерву; кошти повернуто"
+
+msgid "Payment received"
+msgstr "Оплату отримано"
+
+msgid "Shipped or finished orders cannot be cancelled."
+msgstr "Відправлені або завершені замовлення скасувати не можна."
+
+msgid "Order placed"
+msgstr "Замовлення оформлено"
+
+msgid "This coupon code does not exist."
+msgstr "Такого промокоду не існує."
+
+msgid "This coupon is no longer active."
+msgstr "Цей промокод більше не діє."
+
+msgid "This coupon cannot be used yet."
+msgstr "Цей промокод ще не діє."
+
+msgid "This coupon has expired."
+msgstr "Термін дії промокоду минув."
+
+msgid "Your order is below this coupon's minimum amount."
+msgstr "Сума замовлення менша за мінімальну для цього промокоду."
+
+msgid "Some products sold out while you were checking out."
+msgstr "Поки ви оформлювали замовлення, деякі товари закінчилися."
+
+#, python-format
+msgid "Order %(number)s placed. Your items are reserved while you pay."
+msgstr "Замовлення %(number)s оформлено. Товари зарезервовано на час оплати."
+
+msgid "Cancelled by the customer"
+msgstr "Скасовано покупцем"
+
+msgid "This order can no longer be cancelled."
+msgstr "Це замовлення вже не можна скасувати."
+
+msgid "The order has been cancelled."
+msgstr "Замовлення скасовано."
+
+msgid "Payment received. Thank you!"
+msgstr "Оплату отримано. Дякуємо!"
+
+msgid ""
+"The payment was declined. Your items stay reserved: try again or use another "
+"method."
+msgstr ""
+"Оплату відхилено. Товари залишаються зарезервованими: спробуйте ще раз або "
+"виберіть інший спосіб."
+
+msgid ""
+"The payment service did not respond. Nothing was charged; please try again."
+msgstr "Платіжний сервіс не відповів. Кошти не списано; спробуйте ще раз."
+
+msgid ""
+"Your payment arrived after the order could no longer be completed, so it was "
+"refunded in full."
+msgstr ""
+"Оплата надійшла, коли замовлення вже не можна було виконати, тому кошти "
+"повернуто повністю."
+
+msgid "Choose a payment method."
+msgstr "Виберіть спосіб оплати."
+
+msgid "This order cannot be paid any more."
+msgstr "Це замовлення вже не можна оплатити."
+
+msgid "The payment is still being processed."
+msgstr "Оплата ще обробляється."
+
+msgid "Succeeded"
+msgstr "Успішно"
+
+msgid "Declined"
+msgstr "Відхилено"
+
+msgid "Refunded"
+msgstr "Повернуто"
+
+msgid "amount"
+msgstr "сума"
+
+msgid "gateway"
+msgstr "платіжний шлюз"
+
+msgid "test scenario"
+msgstr "тестовий сценарій"
+
+msgid "idempotency key"
+msgstr "ключ ідемпотентності"
+
+msgid "provider reference"
+msgstr "ідентифікатор у провайдера"
+
+msgid "refund reference"
+msgstr "ідентифікатор повернення"
+
+msgid "failure code"
+msgstr "код помилки"
+
+msgid "completed"
+msgstr "завершено"
+
+msgid "payment"
+msgstr "платіж"
+
+msgid "payments"
+msgstr "платежі"
+
+msgid "From"
+msgstr "З"
+
+msgid "To"
+msgstr "По"
+
+msgid "Can view sales and stock reports"
+msgstr "Може переглядати звіти про продажі та залишки"
+
+msgid "The end date is before the start date."
+msgstr "Кінцева дата раніша за початкову."
+
+#, python-format
+msgid "A report can cover at most %(days)d days."
+msgstr "Звіт може охоплювати не більше ніж %(days)d днів."
+
+#, python-format
+msgid "Unknown timezone %(name)r."
+msgstr "Невідомий часовий пояс %(name)r."
+
+msgid "Sales"
+msgstr "Продажі"
+
+msgid "Top products"
+msgstr "Найпопулярніші товари"
+
+#, python-brace-format
+msgid "A shipment cannot go from “{current}” to “{requested}”."
+msgstr "Відправлення не може перейти зі статусу “{current}” у “{requested}”."
+
+msgid "Packed"
+msgstr "Запаковано"
+
+msgid "tracking number"
+msgstr "номер для відстеження"
+
+msgid "packed"
+msgstr "запаковано"
+
+msgid "shipped"
+msgstr "відправлено"
+
+msgid "delivered"
+msgstr "доставлено"
+
+msgid "shipments"
+msgstr "відправлення"
+
+msgid "A shipped parcel needs a tracking number."
+msgstr "Для відправленої посилки потрібен номер для відстеження."
+
+msgid "Ukraine"
+msgstr "Україна"
+
+msgid "Poland"
+msgstr "Польща"
+
+msgid "Approve"
+msgstr "Схвалити"
+
+msgid "Decline (insufficient funds)"
+msgstr "Відхилити (недостатньо коштів)"
+
+msgid "Gateway error"
+msgstr "Помилка платіжного шлюзу"
+
+msgid "Card (test mode)"
+msgstr "Картка (тестовий режим)"
+
+msgid "Wallet (test mode)"
+msgstr "Гаманець (тестовий режим)"
+
+#, python-format
+msgid "The image is larger than %(limit)d MB."
+msgstr "Зображення більше за %(limit)d МБ."
+
+msgid "Upload a JPEG, PNG or WebP image."
+msgstr "Завантажте зображення JPEG, PNG або WebP."
+
+msgid "The image has too many pixels."
+msgstr "Зображення має забагато пікселів."
+
+msgid "The file is not a valid image."
+msgstr "Файл не є коректним зображенням."
+
+msgid "My account"
+msgstr "Мій обліковий запис"
+
+msgid "Not set"
+msgstr "Не вказано"
+
+msgid "Member since"
+msgstr "З нами від"
+
+msgid "Edit profile"
+msgstr "Редагувати профіль"
+
+msgid "My orders"
+msgstr "Мої замовлення"
+
+msgid "Addresses"
+msgstr "Адреси"
+
+msgid "Default address"
+msgstr "Адреса за замовчуванням"
+
+msgid "Edit"
+msgstr "Редагувати"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Make default"
+msgstr "Зробити основною"
+
+msgid "You have not added an address yet."
+msgstr "Ви ще не додали жодної адреси."
+
+msgid "Add an address"
+msgstr "Додати адресу"
+
+msgid "Delete address"
+msgstr "Видалити адресу"
+
+msgid "Delete this address from your address book?"
+msgstr "Видалити цю адресу з вашого списку адрес?"
+
+msgid ""
+"This is your default address. Your oldest remaining address will become the "
+"default."
+msgstr ""
+"Це ваша адреса за замовчуванням. Основною стане найстаріша з решти адрес."
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Edit address"
+msgstr "Редагувати адресу"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Back to my account"
+msgstr "Повернутися до облікового запису"
+
+msgid "Log in"
+msgstr "Увійти"
+
+msgid "New here?"
+msgstr "Вперше тут?"
+
+msgid "Create an account"
+msgstr "Створити обліковий запис"
+
+msgid "Register"
+msgstr "Зареєструватися"
+
+msgid "Already have an account?"
+msgstr "Уже маєте обліковий запис?"
+
+msgid "Django site admin"
+msgstr "Django сайт адміністрування"
+
+msgid "Django administration"
+msgstr "Адміністрування Django"
+
+msgid "Reports"
+msgstr "Звіти"
+
+msgid "Home"
+msgstr "Головна"
+
+msgid "Confirm"
+msgstr "Підтвердити"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Mark packed"
+msgstr "Позначити як запаковане"
+
+msgid "Ship…"
+msgstr "Відправити…"
+
+msgid "Mark delivered"
+msgstr "Позначити як доставлене"
+
+msgid "Cancel and refund…"
+msgstr "Скасувати й повернути кошти…"
+
+msgid "Skip to content"
+msgstr "Перейти до вмісту"
+
+msgid "Main"
+msgstr "Головне меню"
+
+msgid "Products"
+msgstr "Товари"
+
+msgid "Cart"
+msgstr "Кошик"
+
+msgid "Log out"
+msgstr "Вийти"
+
+msgid "Done:"
+msgstr "Готово:"
+
+msgid "Error:"
+msgstr "Помилка:"
+
+msgid "Warning:"
+msgstr "Увага:"
+
+msgid "Note:"
+msgstr "Примітка:"
+
+msgid "Language:"
+msgstr "Мова:"
+
+msgid "Add to cart"
+msgstr "Додати до кошика"
+
+msgid "Log in to buy"
+msgstr "Увійдіть, щоб купити"
+
+msgid "Your cart"
+msgstr "Ваш кошик"
+
+msgid "Cart contents"
+msgstr "Вміст кошика"
+
+msgid "Product"
+msgstr "Товар"
+
+msgid "Price"
+msgstr "Ціна"
+
+msgid "Total"
+msgstr "Разом"
+
+msgid "Actions"
+msgstr "Дії"
+
+msgid "No longer available"
+msgstr "Більше недоступний"
+
+#, python-format
+msgid "Only %(counter)s left"
+msgid_plural "Only %(counter)s left"
+msgstr[0] "Залишилася лише %(counter)s шт."
+msgstr[1] "Залишилося лише %(counter)s шт."
+msgstr[2] "Залишилося лише %(counter)s шт."
+msgstr[3] "Залишилося лише %(counter)s шт."
+
+#, python-format
+msgid "Price changed (was %(old)s)"
+msgstr "Ціна змінилася (була %(old)s)"
+
+#, python-format
+msgid "Quantity of %(name)s"
+msgstr "Кількість: %(name)s"
+
+msgid "Update"
+msgstr "Оновити"
+
+msgid "Remove"
+msgstr "Видалити"
+
+msgid "Subtotal"
+msgstr "Сума товарів"
+
+msgid "Checkout"
+msgstr "Оформити замовлення"
+
+msgid "Continue shopping"
+msgstr "Продовжити покупки"
+
+msgid "Some products need your attention before you can check out."
+msgstr "Перш ніж оформити замовлення, перевірте деякі товари."
+
+msgid "Browse products"
+msgstr "Переглянути товари"
+
+msgid "Breadcrumbs"
+msgstr "Навігаційний ланцюжок"
+
+msgid "Filters"
+msgstr "Фільтри"
+
+msgid "More filters"
+msgstr "Більше фільтрів"
+
+msgid "Show products"
+msgstr "Показати товари"
+
+#, python-format
+msgid "%(counter)s product found"
+msgid_plural "%(counter)s products found"
+msgstr[0] "Знайдено %(counter)s товар"
+msgstr[1] "Знайдено %(counter)s товари"
+msgstr[2] "Знайдено %(counter)s товарів"
+msgstr[3] "Знайдено %(counter)s товару"
+
+msgid "Pages"
+msgstr "Сторінки"
+
+msgid "Previous"
+msgstr "Попередня"
+
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Сторінка %(number)s з %(total)s"
+
+msgid "Next"
+msgstr "Наступна"
+
+msgid "No products match your search."
+msgstr "Немає товарів, що відповідають пошуку."
+
+msgid "In stock"
+msgstr "У наявності"
+
+msgid "Your order"
+msgstr "Ваше замовлення"
+
+#, python-format
+msgid "Coupon %(code)s"
+msgstr "Промокод %(code)s"
+
+msgid "You have no delivery address yet."
+msgstr "У вас ще немає адреси доставки."
+
+msgid "Apply coupon"
+msgstr "Застосувати промокод"
+
+msgid "Placing the order reserves your items for a short time while you pay."
+msgstr ""
+"Після оформлення товари резервуються на короткий час, поки ви оплачуєте."
+
+msgid "Place order"
+msgstr "Оформити замовлення"
+
+#, python-format
+msgid "Order %(number)s"
+msgstr "Замовлення %(number)s"
+
+#, python-format
+msgid "Pay %(total)s"
+msgstr "Оплатити %(total)s"
+
+msgid "Your items are reserved for a limited time while you pay."
+msgstr "Товари зарезервовано на обмежений час, поки ви оплачуєте."
+
+msgid "Pay now"
+msgstr "Оплатити зараз"
+
+msgid "Delivery"
+msgstr "Доставка"
+
+#, python-format
+msgid "Delivered on %(date)s"
+msgstr "Доставлено %(date)s"
+
+#, python-format
+msgid "Shipped on %(date)s"
+msgstr "Відправлено %(date)s"
+
+msgid "Payments"
+msgstr "Платежі"
+
+msgid "History"
+msgstr "Історія"
+
+msgid "less than a minute later"
+msgstr "минуло менше хвилини"
+
+#, python-format
+msgid "%(duration)s later"
+msgstr "минуло: %(duration)s"
+
+msgid "Cancel order"
+msgstr "Скасувати замовлення"
+
+msgid "All my orders"
+msgstr "Усі мої замовлення"
+
+msgid "Order"
+msgstr "Замовлення"
+
+msgid "Placed"
+msgstr "Оформлено"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "You have not placed an order yet."
+msgstr "Ви ще не оформили жодного замовлення."
+
+msgid "Show"
+msgstr "Показати"
+
+msgid "Download CSV"
+msgstr "Завантажити CSV"
+
+#, python-format
+msgid ""
+"Active products with %(counter)s unit or fewer available (on hand minus "
+"reserved for open orders)."
+msgid_plural ""
+"Active products with %(counter)s units or fewer available (on hand minus "
+"reserved for open orders)."
+msgstr[0] ""
+"Активні товари, яких доступно %(counter)s од. або менше (на складі мінус "
+"зарезервоване для відкритих замовлень)."
+msgstr[1] ""
+"Активні товари, яких доступно %(counter)s од. або менше (на складі мінус "
+"зарезервоване для відкритих замовлень)."
+msgstr[2] ""
+"Активні товари, яких доступно %(counter)s од. або менше (на складі мінус "
+"зарезервоване для відкритих замовлень)."
+msgstr[3] ""
+"Активні товари, яких доступно %(counter)s од. або менше (на складі мінус "
+"зарезервоване для відкритих замовлень)."
+
+msgid "On hand"
+msgstr "На складі"
+
+msgid "Reserved"
+msgstr "Зарезервовано"
+
+msgid "Available"
+msgstr "Доступно"
+
+msgid "Nothing is low on stock."
+msgstr "Усього достатньо."
+
+#, python-format
+msgid ""
+"Paid, shipped and delivered orders by the day they were paid (%(tz)s). "
+"Cancelled and refunded orders are not counted."
+msgstr ""
+"Оплачені, відправлені й доставлені замовлення за днем оплати (%(tz)s). "
+"Скасовані та повернені замовлення не враховуються."
+
+msgid "Orders"
+msgstr "Замовлення"
+
+msgid "Revenue"
+msgstr "Виручка"
+
+msgid "Discounts given"
+msgstr "Надано знижок"
+
+msgid "Average order"
+msgstr "Середнє замовлення"
+
+msgid "Day"
+msgstr "День"
+
+msgid "Discounts"
+msgstr "Знижки"
+
+msgid "Units"
+msgstr "Одиниць"
+
+msgid "No sales in this period."
+msgstr "За цей період продажів немає."

@@ -90,14 +90,18 @@ class RegistrationForm(forms.Form):
                     self.add_error("password1", error)
         return cleaned_data
 
-    def to_command(self) -> RegistrationCommand:
-        """Build the service input. Only valid after ``is_valid()`` returned True."""
+    def to_command(self, *, language: str = settings.LANGUAGE_CODE) -> RegistrationCommand:
+        """Build the service input. Only valid after ``is_valid()`` returned True.
+
+        ``language`` is the request's active language, which the form cannot know.
+        """
         data = self.cleaned_data
         return RegistrationCommand(
             email=data["email"],
             password=data["password1"],
             first_name=data["first_name"],
             last_name=data["last_name"],
+            language=language,
         )
 
 
@@ -113,6 +117,13 @@ class EmailAuthenticationForm(AuthenticationForm):
 def _timezone_choices():
     # Called when the form is created, not at import time (see ``ProfileForm.__init__``).
     return [(name, name.replace("_", " ")) for name in sorted(timezone_names())]
+
+
+class LanguageForm(forms.Form):
+    """The language switcher: one of settings.LANGUAGES and where to go back to."""
+
+    language = forms.ChoiceField(choices=settings.LANGUAGES)
+    next = forms.CharField(required=False)
 
 
 class ProfileForm(forms.Form):

@@ -134,6 +134,28 @@ read-only. For production, a separate PostgreSQL user with only `SELECT` rights 
 views would be stronger still; the engine takes its connection details from `DATABASES`, so that
 would be a second database alias.
 
+## Languages
+
+The shop speaks English and Ukrainian. A visitor sees the language chosen with the switcher at
+the bottom of every page (kept in a cookie for a year), otherwise their browser's language. A
+customer's preferred language is part of their profile: it is applied at login, and the switcher
+updates it. Product names and descriptions are not translated.
+
+To update the translations after changing or adding text, run in the dev container:
+
+```bash
+docker compose run --rm web python manage.py makemessages -l uk --no-location --no-obsolete -i "tests/*" -i "venv/*" -i "staticfiles/*" -i "media/*" -i "shopbase-context/*" -i "docs/*"
+```
+
+Translate the new entries in `locale/uk/LC_MESSAGES/django.po` (remove any `#, fuzzy` mark after
+checking the text), then compile:
+
+```bash
+docker compose run --rm web python manage.py compilemessages -l uk --ignore venv
+```
+
+Commit both files. The tests fail if a message is untranslated or the `.mo` file is out of date.
+
 ## Configuration
 
 All environment-specific values are read and validated by `config/settings/env.py`
@@ -206,7 +228,7 @@ Commit the `.txt` files. To upgrade, re-run the commands with `--upgrade`.
 ```
 config/          Django project: settings/{env,base,dev,test,prod}.py, urls, wsgi, asgi
 apps/            Business apps (modular monolith): common, accounts, catalog; the rest are added per feature
-templates/ static/ locale/{en,uk}/    Frontend and translations
+templates/ static/ locale/uk/       Frontend and translations
 tests/           unit/, integration/, functional/, fakes/
 docs/            Documentation: evaluation checklist, layout system (layout.md)
 requirements/    *.in (direct dependencies) and compiled, hashed *.txt

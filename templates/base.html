@@ -44,5 +44,23 @@
   <main id="content" class="container site-main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      {# Each language is named in itself (lang attribute for screen readers); a plain form, no JavaScript. #}
+      <form class="cluster language-switcher" method="post" action="{% url 'accounts:set_language' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <span id="language-label" class="muted">{% translate "Language:" %}</span>
+        {# name_local: "English", "Українська", never translated (get_available_languages would translate them). #}
+        {% get_available_languages as LANGUAGES %}
+        {% get_language_info_list for LANGUAGES as languages %}
+        {% for language in languages %}
+          <button type="submit" name="language" value="{{ language.code }}" lang="{{ language.code }}" class="link-button"
+                  aria-describedby="language-label"{% if language.code == LANGUAGE_CODE %} aria-pressed="true"{% endif %}>{{ language.name_local }}</button>
+        {% endfor %}
+      </form>
+    </div>
+  </footer>
 </body>
 </html>

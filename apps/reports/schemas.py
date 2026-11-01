@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Self
 
+from django.utils.translation import gettext as _
 from pydantic import BaseModel, ConfigDict, model_validator
 
 MAX_RANGE_DAYS = 366
@@ -21,16 +22,20 @@ class ReportRange(BaseModel):
 
     @model_validator(mode="after")
     def check(self) -> Self:
+        # Translated: the report form shows these messages to staff as they are (validation
+        # runs inside the request, so the viewer's language is active).
         if self.end < self.start:
-            raise ValueError("the end date is before the start date")
+            raise ValueError(_("The end date is before the start date."))
         if (self.end - self.start).days >= MAX_RANGE_DAYS:
-            raise ValueError(f"at most {MAX_RANGE_DAYS} days")
+            raise ValueError(
+                _("A report can cover at most %(days)d days.") % {"days": MAX_RANGE_DAYS}
+            )
         try:
             zoneinfo.ZoneInfo(self.timezone)
         except (zoneinfo.ZoneInfoNotFoundError, ValueError):
             # ZoneInfoNotFoundError is a KeyError, which Pydantic would not report as a
             # validation error; turn it into one.
-            raise ValueError(f"unknown timezone {self.timezone!r}") from None
+            raise ValueError(_("Unknown timezone %(name)r.") % {"name": self.timezone}) from None
         return self
 
     def utc_bounds(self) -> tuple[datetime, datetime]:
