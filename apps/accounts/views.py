@@ -82,6 +82,18 @@ class LoginView(auth_views.LoginView):
         return remember_language(response, ensure_profile(form.get_user()).language)
 
 
+class PasswordChangeView(auth_views.PasswordChangeView):
+    """Change the password, with the old one as proof. Django keeps this session logged in
+    and ends every other session of the account (they carry the old password's hash)."""
+
+    template_name = "accounts/password_change.html"
+    success_url = reverse_lazy("accounts:account")
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Your password has been changed."))
+        return super().form_valid(form)
+
+
 class AuthenticatedHttpRequest(HttpRequest):
     """For type checkers: behind ``LoginRequiredMixin`` the user is a real ``User``, never
     ``AnonymousUser``. Nothing at runtime uses this class."""

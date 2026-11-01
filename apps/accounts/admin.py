@@ -60,6 +60,30 @@ class UserAdmin(DjangoUserAdmin):
         ),
     )
 
+    readonly_fields = ("last_login", "date_joined")
+
+    # Only superusers grant or change rights. Without this, a staff member allowed to edit
+    # users (to fix a customer's name, say) could tick "superuser" on their own account.
+    PRIVILEGE_FIELDS = ("is_staff", "is_superuser", "groups", "user_permissions")
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = tuple(super().get_readonly_fields(request, obj))
+        if not request.user.is_superuser:
+            fields += self.PRIVILEGE_FIELDS
+        return fields
+
+    def has_change_permission(self, request, obj=None):
+        # A superuser's account, including its password form, is changed by superusers only;
+        # otherwise setting a superuser's password would be a way to take the account over.
+        if obj is not None and obj.is_superuser and not request.user.is_superuser:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.is_superuser and not request.user.is_superuser:
+            return False
+        return super().has_delete_permission(request, obj)
+
     def get_inlines(self, request, obj):
         # The "add user" page stays email + password only; the profile is created on
         # first use (services.ensure_profile) or edited here afterwards.

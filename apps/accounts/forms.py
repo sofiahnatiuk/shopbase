@@ -16,6 +16,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import Address, CustomerProfile, User
 from .schemas import AddressCommand, ProfileUpdateCommand, RegistrationCommand
+from .throttle import login_is_locked
 from .validators import normalize_phone_number, timezone_names, validate_phone_number
 
 
@@ -115,6 +116,19 @@ class EmailAuthenticationForm(AuthenticationForm):
         label=_("Email address"),
         widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}),
     )
+
+    def clean(self):
+        # Say why the login is refused while the throttle is on, instead of the usual
+        # "wrong email or password", which would only make the customer try again. It
+        # reveals nothing: any typed email is locked the same way, account or not.
+        email = self.cleaned_data.get("username")
+        if email and login_is_locked(email):
+            raise ValidationError(
+                _("Too many failed attempts. Try again in %(minutes)d minutes."),
+                code="login_locked",
+                params={"minutes": settings.LOGIN_LOCKOUT_MINUTES},
+            )
+        return super().clean()
 
 
 def _timezone_choices():

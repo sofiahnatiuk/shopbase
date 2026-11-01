@@ -103,6 +103,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
+# ModelBackend plus brute-force protection (apps/accounts/throttle.py): after
+# LOGIN_FAILURE_LIMIT failed attempts for one email within LOGIN_LOCKOUT_MINUTES, its
+# password is not checked until the window has passed. Covers the admin login too.
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.ThrottledModelBackend"]
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_LOCKOUT_MINUTES = 15
+
 # Argon2 is the only hasher: this is a new project, so there are no legacy hashes.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
 

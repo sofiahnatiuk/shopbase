@@ -26,6 +26,7 @@
         <dd>{{ user.date_joined|date:"DATETIME_FORMAT" }} ({% get_current_timezone as current_tz %}{{ current_tz }})</dd>
       </dl>
       <p class="cluster"><a href="{% url 'accounts:profile' %}">{% translate "Edit profile" %}</a>
+        <a href="{% url 'accounts:password_change' %}">{% translate "Change password" %}</a>
         <a href="{% url 'orders:list' %}">{% translate "My orders" %}</a></p>
     </section>
 

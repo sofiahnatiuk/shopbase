@@ -177,3 +177,22 @@ class Address(models.Model):
     def __str__(self):
         # No street details: this string appears in logs and admin messages.
         return f"Address {self.pk} of user {self.user_id}"
+
+
+class FailedLogin(models.Model):
+    """One failed login attempt, kept briefly to slow down password guessing (see throttle.py).
+
+    Only a SHA-256 hash of the email that was typed is stored: enough to count attempts per
+    address, without keeping a list of the addresses people (or attackers) tried.
+    """
+
+    email_hash = models.CharField(_("email hash"), max_length=64)
+    created_at = models.DateTimeField(_("time"))
+
+    class Meta:
+        verbose_name = _("failed login")
+        verbose_name_plural = _("failed logins")
+        indexes = [models.Index(fields=["email_hash", "created_at"])]
+
+    def __str__(self):
+        return f"Failed login at {self.created_at:%Y-%m-%d %H:%M}"

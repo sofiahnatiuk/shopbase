@@ -36,7 +36,7 @@ were left out of this review's fixes.
 
 | Recommendation | Why it was not changed now |
 |---|---|
-| Rate-limit login and registration attempts (e.g. `django-axes` or a cache-based limit at nginx) | A new dependency or proxy configuration; registration already accepts the email-enumeration trade-off knowingly (see `RegisterView`). |
+| Rate-limit registration attempts | Login is throttled since Step 3.16 (`docs/authentication.md`); registration is not, and accepts the email-enumeration trade-off knowingly (see `RegisterView`). |
 | A Content-Security-Policy header | The templates have no inline scripts, so a strict policy is possible; best set in nginx together with the other production headers. |
 | Password reset by email | A missing feature rather than a defect. |
 | Product slug collisions under concurrent creation | Slugs are made unique by a lookup before saving; two staff creating the same name at the same moment would get a database error instead of `-2`. Rare and harmless (nothing is saved); a retry on `IntegrityError` would remove it. |

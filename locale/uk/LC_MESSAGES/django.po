@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ShopBase\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 10:09+0000\n"
+"POT-Creation-Date: 2026-11-01 13:30+0000\n"
 "PO-Revision-Date: 2026-10-31 21:00+0000\n"
 "Last-Translator: ShopBase\n"
 "Language-Team: Ukrainian\n"
@@ -47,6 +47,10 @@ msgstr "Введіть той самий пароль ще раз для пер�
 
 msgid "The two password fields didn't match."
 msgstr "Паролі не збігаються."
+
+#, python-format
+msgid "Too many failed attempts. Try again in %(minutes)d minutes."
+msgstr "Забагато невдалих спроб. Спробуйте ще раз через %(minutes)d хв."
 
 msgid "Phone number"
 msgstr "Номер телефону"
@@ -166,6 +170,18 @@ msgstr "адреси"
 msgid "This customer already has a default address."
 msgstr "У цього покупця вже є адреса за замовчуванням."
 
+msgid "email hash"
+msgstr "хеш електронної пошти"
+
+msgid "time"
+msgstr "час"
+
+msgid "failed login"
+msgstr "невдалий вхід"
+
+msgid "failed logins"
+msgstr "невдалі входи"
+
 msgid ""
 "Enter the phone number in international format, for example +380 67 123 4567."
 msgstr ""
@@ -180,6 +196,9 @@ msgstr "Обліковий запис із цією електронною по�
 
 msgid "Welcome! Your account has been created."
 msgstr "Вітаємо! Ваш обліковий запис створено."
+
+msgid "Your password has been changed."
+msgstr "Пароль змінено."
 
 msgid "Your profile has been saved."
 msgstr "Профіль збережено."
@@ -613,9 +632,6 @@ msgstr "примітка"
 
 msgid "changed by"
 msgstr "змінив"
-
-msgid "time"
-msgstr "час"
 
 msgid "stock movement"
 msgstr "рух товару"
@@ -1132,6 +1148,9 @@ msgstr "З нами від"
 msgid "Edit profile"
 msgstr "Редагувати профіль"
 
+msgid "Change password"
+msgstr "Змінити пароль"
+
 msgid "My orders"
 msgstr "Мої замовлення"
 
@@ -1188,6 +1207,9 @@ msgstr "Вперше тут?"
 
 msgid "Create an account"
 msgstr "Створити обліковий запис"
+
+msgid "Other devices where you are logged in will be logged out."
+msgstr "На інших пристроях, де ви увійшли, буде виконано вихід."
 
 msgid "Register"
 msgstr "Зареєструватися"

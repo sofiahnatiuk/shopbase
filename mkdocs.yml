@@ -62,6 +62,7 @@ nav:
   - Architecture: architecture.md
   - Design patterns: design-patterns.md
   - Code review: code-review.md
+  - Authentication: authentication.md
   - Storefront layout: layout.md
   - Evaluation checklist: evaluation-checklist.md
   - API reference:

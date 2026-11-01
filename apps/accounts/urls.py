@@ -8,6 +8,7 @@ app_name = "accounts"
 urlpatterns = [
     path("", views.AccountView.as_view(), name="account"),
     path("profile/", views.ProfileUpdateView.as_view(), name="profile"),
+    path("password/", views.PasswordChangeView.as_view(), name="password_change"),
     path("addresses/add/", views.AddressCreateView.as_view(), name="address_add"),
     path("addresses/<int:pk>/edit/", views.AddressUpdateView.as_view(), name="address_edit"),
     path("addresses/<int:pk>/delete/", views.AddressDeleteView.as_view(), name="address_delete"),
