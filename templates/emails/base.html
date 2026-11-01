@@ -1,0 +1,21 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopBase</title>
+</head>
+{# Inline styles only: many mail programs ignore <style> blocks and external stylesheets. #}
+<body style="margin:0; padding:0; background:#f6f8fa; color:#1f2328; font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:16px; line-height:1.5;">
+  <div style="max-width:600px; margin:0 auto; padding:24px 16px;">
+    <p style="margin:0 0 16px; font-size:20px; font-weight:700;">ShopBase</p>
+    <div style="background:#ffffff; border:1px solid #d1d9e0; border-radius:8px; padding:24px;">
+      {% block content %}{% endblock %}
+      <p style="margin:24px 0 0;">
+        <a href="{{ order_url }}" style="display:inline-block; background:#1a6b4f; color:#ffffff; text-decoration:none; font-weight:600; padding:10px 16px; border-radius:6px;">{% block button %}{% translate "View your order" %}{% endblock %}</a>
+      </p>
+    </div>
+    <p style="margin:16px 0 0; color:#59636e; font-size:13px;">{% translate "You receive this email because you placed an order at ShopBase." %}</p>
+  </div>
+</body>
+</html>

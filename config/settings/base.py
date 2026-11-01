@@ -147,6 +147,19 @@ SHOP_SHIPPING_COUNTRIES = [
     ("PL", _("Poland")),
 ]
 
+# Links in emails point here (no trailing slash).
+SITE_URL = str(env.site_url).rstrip("/")
+
+# Outgoing email. Sending happens in the request that changed the order (no task queue), so
+# a slow mail server must not hold it for long.
+EMAIL_HOST = env.email_host
+EMAIL_PORT = env.email_port
+EMAIL_HOST_USER = env.email_host_user
+EMAIL_HOST_PASSWORD = env.email_host_password.get_secret_value()
+EMAIL_USE_TLS = env.email_use_tls
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env.default_from_email
+
 # How long a checkout may hold stock while waiting for payment. A declined payment can be
 # retried within this time (decision D11); afterwards the units go back on sale.
 INVENTORY_RESERVATION_MINUTES = 30

@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% load i18n tz %}
+
+{% block content %}
+  {% get_current_timezone as TIME_ZONE %}
+  <p style="margin:0 0 12px;">{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}</p>
+  <p style="margin:0 0 12px;">{% blocktranslate with number=order.number %}Thank you for your order {{ number }}.{% endblocktranslate %}</p>
+  <p style="margin:0 0 12px;"><strong>{% blocktranslate with deadline=pay_by|date:"DATETIME_FORMAT" tz=TIME_ZONE %}Please pay by {{ deadline }} ({{ tz }}). Until then the items are reserved for you; after that they go back on sale and the order is cancelled.{% endblocktranslate %}</strong></p>
+  {% include "emails/orders/_items.html" %}
+  <p style="margin:0;">{% blocktranslate with name=shipment.recipient_name city=shipment.city %}Delivery to: {{ name }}, {{ city }}{% endblocktranslate %}</p>
+{% endblock %}
+
+{% block button %}{% translate "Pay for your order" %}{% endblock %}

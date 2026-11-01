@@ -134,6 +134,18 @@ read-only. For production, a separate PostgreSQL user with only `SELECT` rights 
 views would be stronger still; the engine takes its connection details from `DATABASES`, so that
 would be a second database alias.
 
+## Customer emails
+
+Customers get an email when an order is placed (with the time to pay by), paid, shipped (with the
+tracking number) and cancelled (with the reason, and whether the payment is refunded). Emails are
+written in the customer's language and timezone and link to the order page at `SITE_URL`. They
+never contain the street address.
+
+In development emails are printed in the `web` container's log (`docker compose logs web`); tests
+keep them in memory. Production sends them by SMTP (see the `EMAIL_*` variables below). Sending
+happens right after the order change is saved; if the mail server fails, the order change stands
+and the error is logged.
+
 ## Languages
 
 The shop speaks English and Ukrainian. A visitor sees the language chosen with the switcher at
@@ -174,6 +186,11 @@ value stops start-up with a message naming the variable.
 | `POSTGRES_HOST` / `POSTGRES_PORT` | no | `localhost` / `5432` | Database address (Compose sets host `db`) |
 | `SHOP_CURRENCY` | no | `USD` | The single shop currency (ISO 4217, upper case) |
 | `MEDIA_ROOT` | no | `./media` | Where uploaded files are stored |
+| `SITE_URL` | prod | `http://localhost:8000` | The shop's public address, for links in emails; prod refuses a localhost value |
+| `EMAIL_HOST` / `EMAIL_PORT` | prod | `localhost` / `25` | SMTP server for customer emails |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | no | empty | SMTP login |
+| `EMAIL_USE_TLS` | no | `false` | Use STARTTLS |
+| `DEFAULT_FROM_EMAIL` | no | `ShopBase <shop@localhost>` | Sender of customer emails |
 | `SECURE_SSL_REDIRECT` | prod | `true` | Redirect HTTP to HTTPS |
 | `TRUST_FORWARDED_PROTO` | prod | `false` | Trust `X-Forwarded-Proto` from a reverse proxy |
 

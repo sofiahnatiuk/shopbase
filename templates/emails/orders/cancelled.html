@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% load i18n money %}
+
+{% block content %}
+  <p style="margin:0 0 12px;">{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}</p>
+  <p style="margin:0 0 12px;">{% blocktranslate with number=order.number %}Your order {{ number }} has been cancelled.{% endblocktranslate %}</p>
+  {# The shop's own reasons are in the catalog; a reason typed by staff is shown as written. #}
+  {% if reason %}<p style="margin:0 0 12px;">{% translate "Reason:" %} {% translate reason %}</p>{% endif %}
+  {% if payment.status == "refunded" %}
+    <p style="margin:0;">{% blocktranslate with amount=payment.amount|money %}Your payment of {{ amount }} has been refunded.{% endblocktranslate %}</p>
+  {% elif payment %}
+    <p style="margin:0;">{% blocktranslate with amount=payment.amount|money %}Your payment of {{ amount }} will be refunded to the payment method you used.{% endblocktranslate %}</p>
+  {% endif %}
+{% endblock %}
+
+{% block button %}{% translate "Order details" %}{% endblock %}

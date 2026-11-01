@@ -1,0 +1,11 @@
+{% load i18n money %}{% autoescape off %}{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with number=order.number %}Your order {{ number }} has been cancelled.{% endblocktranslate %}
+{% if reason %}{% translate "Reason:" %} {% translate reason %}
+{% endif %}{% if payment.status == "refunded" %}{% blocktranslate with amount=payment.amount|money %}Your payment of {{ amount }} has been refunded.{% endblocktranslate %}
+{% elif payment %}{% blocktranslate with amount=payment.amount|money %}Your payment of {{ amount }} will be refunded to the payment method you used.{% endblocktranslate %}
+{% endif %}
+{% translate "Order details:" %}
+{{ order_url }}
+
+ShopBase{% endautoescape %}

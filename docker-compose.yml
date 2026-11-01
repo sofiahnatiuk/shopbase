@@ -1,4 +1,4 @@
-it # Local development stack: PostgreSQL + the Django dev server.
+# Local development stack: PostgreSQL + the Django dev server.
 # Configuration comes from .env (copy .env.example first).
 
 services:

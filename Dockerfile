@@ -51,6 +51,7 @@ RUN SECRET_KEY=build-time-placeholder-not-a-secret \
     POSTGRES_PASSWORD=build-time-placeholder \
     FIELD_ENCRYPTION_KEYS="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" \
     ALLOWED_HOSTS=localhost \
+    SITE_URL=https://build-time-placeholder.invalid \
     DJANGO_SETTINGS_MODULE=config.settings.prod \
     python manage.py collectstatic --noinput \
  && mkdir -p /app/media \

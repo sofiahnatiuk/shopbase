@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, HttpUrl, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -47,6 +47,17 @@ class EnvSettings(BaseSettings):
     # One currency for the whole shop (decision D6).
     shop_currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
     media_root: Path = BASE_DIR / "media"
+    # The shop's public address, for links in emails (which may be sent outside a request,
+    # e.g. by the expiry command, so it cannot come from the request's host).
+    site_url: HttpUrl = HttpUrl("http://localhost:8000")
+
+    # Outgoing email (production uses SMTP; dev prints emails, tests keep them in memory).
+    email_host: str = "localhost"
+    email_port: int = Field(default=25, ge=1, le=65535)
+    email_host_user: str = ""
+    email_host_password: SecretStr = SecretStr("")
+    email_use_tls: bool = False
+    default_from_email: str = "ShopBase <shop@localhost>"
 
     # Only read by config.settings.prod.
     secure_ssl_redirect: bool = True

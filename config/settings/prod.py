@@ -9,6 +9,9 @@ if SECRET_KEY.startswith("django-insecure"):
     raise ImproperlyConfigured("SECRET_KEY must not be a Django development key.")
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured("ALLOWED_HOSTS must be set in production.")
+if env.site_url.host in {"localhost", "127.0.0.1", "[::1]", "::1"}:
+    # Customers would get emails with links to their own computer.
+    raise ImproperlyConfigured("SITE_URL must be the shop's public address in production.")
 
 DEBUG = False
 

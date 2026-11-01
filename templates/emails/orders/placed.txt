@@ -1,0 +1,12 @@
+{% load i18n tz %}{% autoescape off %}{% get_current_timezone as TIME_ZONE %}{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with number=order.number %}Thank you for your order {{ number }}.{% endblocktranslate %}
+{% blocktranslate with deadline=pay_by|date:"DATETIME_FORMAT" tz=TIME_ZONE %}Please pay by {{ deadline }} ({{ tz }}). Until then the items are reserved for you; after that they go back on sale and the order is cancelled.{% endblocktranslate %}
+
+{% include "emails/orders/_items.txt" %}
+{% blocktranslate with name=shipment.recipient_name city=shipment.city %}Delivery to: {{ name }}, {{ city }}{% endblocktranslate %}
+
+{% translate "Pay and follow your order here:" %}
+{{ order_url }}
+
+ShopBase{% endautoescape %}

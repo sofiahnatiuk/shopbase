@@ -1,0 +1,18 @@
+{% load i18n money %}<table role="presentation" style="width:100%; border-collapse:collapse; margin:16px 0;">
+  {% for item in items %}
+    <tr>
+      <td style="padding:6px 0; border-bottom:1px solid #d1d9e0;">{{ item.quantity }} × {{ item.product_name }}</td>
+      <td style="padding:6px 0; border-bottom:1px solid #d1d9e0; text-align:right; white-space:nowrap;">{{ item.line_total|money }}</td>
+    </tr>
+  {% endfor %}
+  {% if order.discount_total %}
+    <tr>
+      <td style="padding:6px 0;">{% blocktranslate with code=order.coupon_code %}Coupon {{ code }}{% endblocktranslate %}</td>
+      <td style="padding:6px 0; text-align:right; white-space:nowrap;">−{{ order.discount_total|money }}</td>
+    </tr>
+  {% endif %}
+  <tr>
+    <td style="padding:6px 0; font-weight:700;">{% translate "Total" %}</td>
+    <td style="padding:6px 0; text-align:right; white-space:nowrap; font-weight:700;">{{ order.total|money }}</td>
+  </tr>
+</table>

@@ -1,0 +1,3 @@
+{% load i18n money %}{% autoescape off %}{% for item in items %}{{ item.quantity }} × {{ item.product_name }}: {{ item.line_total|money }}
+{% endfor %}{% if order.discount_total %}{% blocktranslate with code=order.coupon_code %}Coupon {{ code }}{% endblocktranslate %}: −{{ order.discount_total|money }}
+{% endif %}{% translate "Total" %}: {{ order.total|money }}{% endautoescape %}

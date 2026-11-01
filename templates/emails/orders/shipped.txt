@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with number=order.number city=shipment.city %}Your order {{ number }} is on its way to {{ city }}.{% endblocktranslate %}
+{% blocktranslate with tracking=shipment.tracking_number %}Tracking number: {{ tracking }}{% endblocktranslate %}
+
+{% translate "Follow your order here:" %}
+{{ order_url }}
+
+ShopBase{% endautoescape %}

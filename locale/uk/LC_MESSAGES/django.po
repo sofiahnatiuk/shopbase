@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ShopBase\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-31 20:38+0000\n"
+"POT-Creation-Date: 2026-11-01 08:22+0000\n"
 "PO-Revision-Date: 2026-10-31 21:00+0000\n"
 "Last-Translator: ShopBase\n"
 "Language-Team: Ukrainian\n"
@@ -714,6 +714,22 @@ msgstr "Замовлення скасовано."
 msgid "Cancel order %(number)s"
 msgstr "Скасувати замовлення %(number)s"
 
+#, python-format
+msgid "Order %(number)s placed: please complete the payment"
+msgstr "Замовлення %(number)s оформлено: будь ласка, оплатіть його"
+
+#, python-format
+msgid "Payment received for order %(number)s"
+msgstr "Оплату за замовлення %(number)s отримано"
+
+#, python-format
+msgid "Order %(number)s is on its way"
+msgstr "Замовлення %(number)s уже в дорозі"
+
+#, python-format
+msgid "Order %(number)s has been cancelled"
+msgstr "Замовлення %(number)s скасовано"
+
 #, python-brace-format
 msgid "An order cannot go from “{current}” to “{requested}”."
 msgstr "Замовлення не може перейти зі статусу “{current}” у “{requested}”."
@@ -1326,15 +1342,90 @@ msgstr "Наступна"
 msgid "No products match your search."
 msgstr "Немає товарів, що відповідають пошуку."
 
+msgid "View your order"
+msgstr "Переглянути замовлення"
+
+msgid "You receive this email because you placed an order at ShopBase."
+msgstr "Ви отримали цей лист, бо оформили замовлення в ShopBase."
+
+#, python-format
+msgid "Coupon %(code)s"
+msgstr "Промокод %(code)s"
+
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Вітаємо, %(name)s!"
+
+#, python-format
+msgid "Your order %(number)s has been cancelled."
+msgstr "Ваше замовлення %(number)s скасовано."
+
+msgid "Reason:"
+msgstr "Причина:"
+
+#, python-format
+msgid "Your payment of %(amount)s has been refunded."
+msgstr "Ваш платіж на суму %(amount)s повернуто."
+
+#, python-format
+msgid ""
+"Your payment of %(amount)s will be refunded to the payment method you used."
+msgstr ""
+"Ваш платіж на суму %(amount)s буде повернуто тим самим способом оплати."
+
+msgid "Order details"
+msgstr "Деталі замовлення"
+
+msgid "Order details:"
+msgstr "Деталі замовлення:"
+
+#, python-format
+msgid ""
+"We have received your payment of %(total)s for order %(number)s. We will "
+"email you again when it ships."
+msgstr ""
+"Ми отримали ваш платіж на суму %(total)s за замовлення %(number)s. Коли його "
+"буде відправлено, ми надішлемо ще один лист."
+
+msgid "Follow your order here:"
+msgstr "Стежте за замовленням тут:"
+
+#, python-format
+msgid "Thank you for your order %(number)s."
+msgstr "Дякуємо за замовлення %(number)s."
+
+#, python-format
+msgid ""
+"Please pay by %(deadline)s (%(tz)s). Until then the items are reserved for "
+"you; after that they go back on sale and the order is cancelled."
+msgstr ""
+"Будь ласка, оплатіть до %(deadline)s (%(tz)s). До цього часу товари "
+"зарезервовано для вас; потім вони повернуться в продаж, а замовлення буде "
+"скасовано."
+
+#, python-format
+msgid "Delivery to: %(name)s, %(city)s"
+msgstr "Доставка: %(name)s, %(city)s"
+
+msgid "Pay for your order"
+msgstr "Оплатити замовлення"
+
+msgid "Pay and follow your order here:"
+msgstr "Оплатити замовлення й стежити за ним можна тут:"
+
+#, python-format
+msgid "Your order %(number)s is on its way to %(city)s."
+msgstr "Ваше замовлення %(number)s уже в дорозі до міста %(city)s."
+
+#, python-format
+msgid "Tracking number: %(tracking)s"
+msgstr "Номер для відстеження: %(tracking)s"
+
 msgid "In stock"
 msgstr "У наявності"
 
 msgid "Your order"
 msgstr "Ваше замовлення"
-
-#, python-format
-msgid "Coupon %(code)s"
-msgstr "Промокод %(code)s"
 
 msgid "You have no delivery address yet."
 msgstr "У вас ще немає адреси доставки."

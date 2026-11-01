@@ -2,13 +2,16 @@
 
 Every status change goes through ``change_status()``, which refuses anything not in
 ``TRANSITIONS`` and records the change in ``OrderStatusHistory``. Once an order has shipped it
-can no longer be cancelled (returns would be a separate process).
+can no longer be cancelled (returns would be a separate process). Every change, and the
+placing of an order, also emails the customer once the transaction commits.
 """
 
+from django.db import transaction
 from django.utils.translation import gettext_noop
 
 from apps.common.clock import Clock, system_clock
 
+from .emails import send_status_email
 from .exceptions import InvalidStatusTransition
 from .models import Order, OrderStatusHistory
 
@@ -37,6 +40,7 @@ def record_placed(order: Order, *, clock: Clock = system_clock, actor=None) -> N
         actor=actor,
         created_at=clock.now(),
     )
+    _email_after_commit(order)
 
 
 def change_status(
@@ -62,3 +66,12 @@ def change_status(
         actor=actor,
         created_at=now,
     )
+    _email_after_commit(order)
+
+
+def _email_after_commit(order: Order) -> None:
+    """Email the customer about the order's new status, but only if it is really saved: a
+    rolled-back transaction drops the callback, so no email describes a change that never
+    happened. Ids, not the instance, because the callback runs after the locks are gone."""
+    order_id, status = order.pk, order.status
+    transaction.on_commit(lambda: send_status_email(order_id, status))

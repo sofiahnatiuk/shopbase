@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block content %}
+  <p style="margin:0 0 12px;">{% blocktranslate with name=shipment.recipient_name %}Hello {{ name }},{% endblocktranslate %}</p>
+  <p style="margin:0 0 12px;">{% blocktranslate with number=order.number city=shipment.city %}Your order {{ number }} is on its way to {{ city }}.{% endblocktranslate %}</p>
+  <p style="margin:0;">{% blocktranslate with tracking=shipment.tracking_number %}Tracking number: {{ tracking }}{% endblocktranslate %}</p>
+{% endblock %}

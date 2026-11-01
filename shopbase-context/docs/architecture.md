@@ -187,6 +187,13 @@ Money is `Decimal` (`numeric(12,2)`), one currency from settings. All timestamps
   an orders service that locks the order and moves both status machines in one transaction.
   Permissions `orders.fulfil_order` and `orders.cancel_paid_order`; the order admin stays read-only
   otherwise. Every order cancellation also cancels the shipment.
+- Customer emails (D33, `emails.py`): placed (items, total, pay-by time), paid, shipped (tracking
+  number), cancelled (reason; "will be refunded" / "has been refunded" when there was a payment);
+  none for delivered. `status.py` schedules one per status change with `transaction.on_commit`, so a
+  rolled-back change sends nothing and every path (customer, staff, expiry command, late payment) is
+  covered. Rendered in the customer's language and timezone; plain text plus an HTML alternative
+  (`templates/emails/`, inline styles). Links use `SITE_URL`. No street lines. Sent synchronously
+  (no task queue); a failure is logged with the traceback and never raised.
 
 **imports** *(done, D29)*
 - `ImportJob` *(done)*: file (storage, random name), original name, format (CSV / JSON Lines), dry run,
@@ -308,7 +315,7 @@ sales, top products and low stock, returned as Pydantic DTOs and rendered on sta
 11. Docs and polish, in parts:
     11a request IDs and log redaction: done
     11b i18n (LocaleMiddleware, language from the profile, Ukrainian catalog): done
-    11c customer emails
+    11c customer emails: done
     11d MkDocs Material + mkdocstrings
     11e serving media in production (reverse proxy)
 
