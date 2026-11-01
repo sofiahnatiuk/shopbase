@@ -1,10 +1,12 @@
 """Thin views: parse the request, call a service, choose the response."""
 
+from typing import Any, cast
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseBadRequest
+from django.http import HttpRequest, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import translation
@@ -22,7 +24,7 @@ from .forms import (
     ProfileForm,
     RegistrationForm,
 )
-from .models import Address
+from .models import Address, User
 from .services import (
     add_address,
     change_language,
@@ -80,8 +82,17 @@ class LoginView(auth_views.LoginView):
         return remember_language(response, ensure_profile(form.get_user()).language)
 
 
+class AuthenticatedHttpRequest(HttpRequest):
+    """For type checkers: behind ``LoginRequiredMixin`` the user is a real ``User``, never
+    ``AnonymousUser``. Nothing at runtime uses this class."""
+
+    user: User
+
+
 class AccountView(LoginRequiredMixin, TemplateView):
     """The customer's account page: details, profile and address book."""
+
+    request: AuthenticatedHttpRequest
 
     template_name = "accounts/account.html"
 
@@ -95,6 +106,7 @@ class AccountView(LoginRequiredMixin, TemplateView):
 
 @hide_phone
 class ProfileUpdateView(LoginRequiredMixin, FormView):
+    request: AuthenticatedHttpRequest
     template_name = "accounts/profile.html"
     form_class = ProfileForm
     success_url = reverse_lazy("accounts:account")
@@ -119,12 +131,18 @@ class OwnAddressMixin(LoginRequiredMixin):
     404, exactly like an id that does not exist, so ids reveal nothing.
     """
 
+    # Set by View.setup() in the view this is mixed into.
+    request: HttpRequest
+    kwargs: dict[str, Any]
+
     def get_address(self) -> Address:
-        return get_object_or_404(Address, pk=self.kwargs["pk"], user=self.request.user)
+        user = cast(User, self.request.user)  # never anonymous behind LoginRequiredMixin
+        return get_object_or_404(Address, pk=self.kwargs["pk"], user=user)
 
 
 @hide_street
 class AddressCreateView(LoginRequiredMixin, FormView):
+    request: AuthenticatedHttpRequest
     template_name = "accounts/address_form.html"
     form_class = AddressForm
     success_url = reverse_lazy("accounts:account")

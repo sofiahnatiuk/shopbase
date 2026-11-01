@@ -1,4 +1,5 @@
 import uuid
+from typing import cast
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -36,7 +37,7 @@ class CheckoutForm(forms.Form):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         addresses = user.addresses.all()
-        self.fields["address"].queryset = addresses
+        cast(forms.ModelChoiceField, self.fields["address"]).queryset = addresses
         # Pre-select the default address (listed first by Address.Meta.ordering).
         default = next((address for address in addresses if address.is_default), None)
         if default is not None:
@@ -63,8 +64,9 @@ class PayForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["gateway"].choices = gateway_choices()
-        self.fields["gateway"].initial = self.fields["gateway"].choices[0][0]
+        gateway = cast(forms.ChoiceField, self.fields["gateway"])
+        gateway.choices = gateway_choices()
+        gateway.initial = gateway.choices[0][0]
 
     def to_command(self) -> PayCommand:
         return PayCommand(**self.cleaned_data)

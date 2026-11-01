@@ -225,8 +225,7 @@ def pay_order(
 
     # Phase D
     if must_refund:
-        refunded = payments.refund(payment.pk, gateway=gateway, clock=clock)
-        return refunded
+        return payments.refund(payment.pk, gateway=gateway, clock=clock)
     return result
 
 

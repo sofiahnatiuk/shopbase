@@ -7,7 +7,8 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from apps.imports.readers import ImportFileError, read_csv, read_jsonl
+from apps.imports.exceptions import ImportFileError
+from apps.imports.readers import read_csv, read_jsonl
 from apps.imports.schemas import ProductRow
 
 

@@ -56,7 +56,7 @@ def prepare_image(upload) -> ContentFile:
     upload.seek(0)
     try:
         # open() only reads the header; the format comes from the content, not the file name.
-        image = Image.open(upload)
+        image: Image.Image = Image.open(upload)
         if image.format not in ALLOWED_FORMATS:
             raise InvalidImageError(_("Upload a JPEG, PNG or WebP image."))
         if image.width * image.height > MAX_PIXELS:

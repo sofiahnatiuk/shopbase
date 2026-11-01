@@ -8,11 +8,16 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 
+from apps.common.exceptions import ShopBaseError
+
 from .gateways import PaymentGateway
 
 
-class UnknownGatewayError(LookupError):
-    """No gateway with this code in ``settings.PAYMENT_GATEWAYS``."""
+class UnknownGatewayError(ShopBaseError, LookupError):
+    """No gateway with this code in ``settings.PAYMENT_GATEWAYS``.
+
+    Also a ``LookupError``, like ``KeyError``: an unknown key in a configured mapping.
+    """
 
 
 def get_gateway(code: str) -> PaymentGateway:

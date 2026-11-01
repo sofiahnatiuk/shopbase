@@ -49,13 +49,16 @@ Dependency direction (no cycles):
 ```
 common <- accounts, catalog <- inventory <- cart
 payments, shipping: leaf services, do not import orders code (FK to orders by string only)
-orders: orchestrates checkout (inventory + payments + shipping + cart)
+orders: orchestrates checkout (inventory + payments + shipping + cart); reads accounts for emails
 reports: reads DB only via SQLAlchemy, imports no other app's code
 imports: calls catalog/inventory services
 exception: catalog storefront queries select_related("stock") (inventory's relation, by name only, no import)
+infrastructure: imports only apps.common
 ```
 
-## 5. Confirmed decisions (D1-D35)
+`tests/unit/test_architecture.py` enforces these rules (and D20); update its `ALLOWED_APP_IMPORTS` together with this diagram.
+
+## 5. Confirmed decisions (D1-D36)
 
 - D1 Django 5.2 LTS, Python 3.12, psycopg 3 (Django 4.2 is out of support).
 - D2 Custom `User` model (email login) from the very first migration.
@@ -92,6 +95,7 @@ exception: catalog storefront queries select_related("stock") (inventory's relat
 - D33 Customer emails (agreed and built 2026-11-01): placed, paid, shipped, cancelled (none for delivered), scheduled by `orders/status.py` with `transaction.on_commit` for every status change, built in `orders/emails.py` in the customer's language and timezone, plain text plus HTML alternative, links from `SITE_URL` (prod refuses localhost), no street lines. Sent synchronously after commit; failures are logged and never raised (an outbox table with retries is the upgrade path if mail must not be lost). SMTP settings from the environment.
 - D34 Documentation site (agreed and built 2026-11-01, revises D13): Zensical instead of Material for MkDocs (in maintenance mode), configured in `mkdocs.yml` so MkDocs + Material can still build it; mkdocstrings reads the code statically (no Django setup). Own `requirements/docs.in`/`docs.txt` and `docs` Docker stage, Compose service behind the `docs` profile (port 8001). `architecture.md` stays in `shopbase-context/docs/` and is included into the site; the home page includes the README from "Status" on. Verification: `zensical build --strict --clean` with no `griffe:` lines; `test_docs_reference` keeps `docs/reference/` and the code in step. No Django Ninja API.
 - D35 Production stack (agreed and built 2026-11-01): `compose.prod.yml` with nginx (pinned version) in front of the prod image and PostgreSQL. nginx ends TLS (certificate from the git-ignored `deploy/certs/`), redirects HTTP to `SITE_URL`, serves only `/media/products/<32 hex>.webp` from the read-only media volume (immutable cache) and returns 404 for any other media path (import uploads stay private), and sets `X-Request-ID` to its `$request_id`. Static files stay with WhiteNoise. `/health/` is exempt from the HTTPS redirect for the container health check. Migrations are a one-off command. Settings in the git-ignored `.env.prod`; `.dockerignore` keeps secrets and certificates out of images. Local trial at https://shop.localhost:8443 with a self-signed certificate.
+- D36 Static analysis (agreed and built 2026-11-01): ruff with extended rules tied to project rules (`S`, `DTZ`, `G`/`LOG`, `T20`, `C90` max 10, plus `SIM`, `C4`, `PIE`, `RET`, `RUF`, `PT`; ignores documented in `pyproject.toml`); mypy with django-stubs and the Pydantic plugin, `check_untyped_defs`, no blanket annotation requirement, `# type: ignore[code]` only; pip-audit on the hashed lock files; Django's `check --deploy` as a test (HSTS include-subdomains W005 and preload W021 silenced in `prod.py`: a deployment decision for the domain owner). One script, `scripts/check.sh`, locally and in GitHub Actions (`.github/workflows/checks.yml`, dev image + PostgreSQL). No pre-commit hooks (tools live in Docker), no bandit/pylint (overlap with ruff).
 
 ## 6. Core workflows (summary)
 
@@ -131,6 +135,7 @@ Checkout, three phases so the gateway call never holds DB locks:
 | 23 | Test isolation | fakes: gateway, clock, storage; dependency injection |
 | 24 | Structured data | Pydantic import schemas, JSON/CSV, report DTOs |
 | 25 | i18n | gettext, LocaleMiddleware, `locale/uk` |
+| 26 | Static analysis | ruff, mypy + django-stubs, pip-audit, `check --deploy`, `scripts/check.sh`, CI |
 
 Mark each item done in `docs/evaluation-checklist.md` (created in Step 2) as it is implemented and tested.
 
@@ -157,7 +162,10 @@ Step 3.11b i18n (D32: `LocaleMiddleware`, language cookie from the profile and t
 Step 3.11c Customer emails (D33: placed/paid/shipped/cancelled emails after commit from the status module, customer's language and timezone, text + HTML, `SITE_URL`, SMTP settings): DONE. Verified 2026-11-01 in the dev container: `makemigrations --check`, `migrate`, `makemessages` (no change), `pytest` (734 passed, incl. checks that fail without `on_commit` or the language override), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, rendered emails checked in both languages at 375 px and 1280 px.
 Step 3.11d Documentation site (D34: Zensical + mkdocstrings from `mkdocs.yml`, API reference for every app, `docs` image and Compose profile, docstrings completed, reference test): DONE. Verified 2026-11-01: `zensical build --strict --clean` (no warnings), `makemigrations --check`, `migrate`, `pytest` (776 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`, browser check of the site at 375 px and 1280 px (1 issue found and fixed).
 Step 3.11e Production media (D35: `compose.prod.yml` with nginx for TLS, HTTP redirect, product images only, request IDs; `/health/` redirect exemption; `.env.prod` and certificates kept out of git and images): DONE. Verified 2026-11-01 by running the stack locally (redirect, image headers, private import files, static files, HTTPS login with Secure cookies, request IDs in both logs, image contents), plus `makemigrations --check`, `migrate`, `pytest` (777 passed), `ruff check`, `ruff format --check`, `check_stock_ledger`, `docker build --target prod`. Browser check through the proxy not possible (self-signed certificate refused by the in-app browser).
-Step 3 is complete. Next: to be agreed with the developer (for example a final review of the checklist items still marked Partial).
+Step 3 is complete.
+Step 3.12 Closing the Partial checklist items (D20 fixes: `ImportFileError` moved to `apps/imports/exceptions.py`, `UnknownGatewayError` based on `ShopBaseError`; `test_query_counts` for every admin list and the account page; `test_architecture` for the dependency rules and D20; whole-schema migration round trip): DONE. Verified 2026-11-01: `pytest` (805 passed), `makemigrations --check`, `migrate`, scratch-database round trip (38 -> 0 -> 38, nothing left), `ruff check`, `ruff format --check`, `check_stock_ledger`, docs build, `docker build --target prod`. All 25 checklist items were Done.
+Step 3.13 Static analysis (D36: extended ruff rules, mypy with django-stubs and the Pydantic plugin, pip-audit, `check --deploy` test, `scripts/check.sh`, GitHub Actions workflow): DONE. Verified 2026-11-01: `sh scripts/check.sh` passes (ruff, format, mypy with no issues in 131 files, migrations, pip-audit, pytest 806 passed), each tool shown to catch a planted mistake; the workflow will first run on GitHub at the next push. Checklist item 26 added and Done.
+Next: to be agreed with the developer.
 Step 3 order: accounts -> catalog + storage -> inventory -> cart -> pricing/orders/checkout -> payments -> shipping + admin -> imports -> reports -> docs and polish.
 
 Update this status section whenever a step finishes.
@@ -169,7 +177,7 @@ Update this status section whenever a step finishes.
   `uv pip compile requirements/base.in --universal --generate-hashes --python-version 3.12 -o requirements/base.txt`
   then `uv pip compile requirements/dev.in --universal --generate-hashes --python-version 3.12 --constraint requirements/base.txt -o requirements/dev.txt`
 - A step is **done** only when these pass locally, and the checklist's verification log records real results, never assumptions:
-  `python manage.py makemigrations --check --dry-run`, `python manage.py migrate`, `pytest`, `ruff check .` and `ruff format --check .`. If something could not be run, say so in the log.
+  `docker compose run --rm web sh scripts/check.sh` (ruff, format, mypy, `makemigrations --check`, pip-audit, pytest) and `python manage.py migrate`. If something could not be run, say so in the log.
 - PostgreSQL must be running for `pytest` (`docker compose up -d db`).
 - Process the developer asked for on every task: (1) explain what and why, (2) list affected files, (3) implement, (4) add tests, (5) explain important decisions and trade-offs with a recommendation, (6) update README, `docs/` and the checklist. Do not build several features at once.
 - The project is a hiring evaluation piece: the developer must be able to explain every line. Prefer simple, readable code over clever or abstract code, and comment non-obvious reasoning.

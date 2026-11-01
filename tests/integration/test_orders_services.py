@@ -282,7 +282,8 @@ def test_customer_cancel_releases_the_stock(customer, address, tea):
     cancel_order(order, reason="Changed my mind", actor=customer)
 
     order.refresh_from_db()
-    assert order.status == Status.CANCELLED and order.cancelled_at is not None
+    assert order.status == Status.CANCELLED
+    assert order.cancelled_at is not None
     assert reserved(tea) == 0
 
 

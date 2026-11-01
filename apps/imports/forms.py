@@ -3,8 +3,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
+from .exceptions import ImportFileError
 from .models import ImportJob
-from .readers import ImportFileError
 from .services import format_for
 
 

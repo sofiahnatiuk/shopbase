@@ -10,6 +10,10 @@ CSV and JSON Lines product imports.
 
 ::: apps.imports.readers
 
+## `apps.imports.exceptions`
+
+::: apps.imports.exceptions
+
 ## `apps.imports.schemas`
 
 ::: apps.imports.schemas

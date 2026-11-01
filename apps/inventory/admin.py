@@ -32,7 +32,8 @@ class StockItemForm(forms.ModelForm):
         fields = ("product",)
 
     def clean(self):
-        cleaned_data = super().clean()
+        super().clean()
+        cleaned_data = self.cleaned_data
         change, kind = cleaned_data.get("change"), cleaned_data.get("change_kind")
         if change is None or change == 0:
             return cleaned_data

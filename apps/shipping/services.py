@@ -56,12 +56,13 @@ def _move(order_id: int, new: str, *, clock: Clock, **fields) -> Shipment:
     shipment.status = new
     for name, value in fields.items():
         setattr(shipment, name, value)
-    timestamp_field = {
+    timestamp_fields: dict[str, str] = {
         Status.PACKED: "packed_at",
         Status.SHIPPED: "shipped_at",
         Status.DELIVERED: "delivered_at",
         Status.CANCELLED: "cancelled_at",
-    }[new]
+    }
+    timestamp_field = timestamp_fields[new]
     setattr(shipment, timestamp_field, clock.now())
     shipment.save(update_fields=["status", timestamp_field, *fields])
     return shipment

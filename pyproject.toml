@@ -12,7 +12,60 @@ target-version = "py312"
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+select = [
+    "E", "F", "W",  # pycodestyle errors and warnings, pyflakes
+    "I",            # import order
+    "B",            # likely bugs (bugbear)
+    "UP",           # modern Python syntax
+    "DJ",           # Django conventions
+    "S",            # security (bandit rules): SQL from strings, hard-coded secrets, subprocess
+    "DTZ",          # naive datetimes: the project stores and compares aware UTC times only
+    "G", "LOG",     # logging: %-style arguments, so the redaction filter sees each value
+    "T20",          # no print() in code
+    "C90",          # complexity limit per function (see mccabe below)
+    "SIM", "C4", "PIE", "RET", "RUF",  # simpler, more idiomatic code
+    "PT",           # pytest style
+]
+ignore = [
+    # Django's class attributes (list_display, fields, Meta options...) are lists and dicts
+    # by convention; Django never mutates them, so the shared-mutable-default risk is absent.
+    "RUF012",
+]
+# The shop is bilingual: Ukrainian text uses Cyrillic letters that look like Latin ones, and
+# "×" is written on purpose (2 × Earl Grey). Other look-alike characters are still reported.
+allowed-confusables = [
+    "×", "а", "е", "і", "о", "р", "с", "у", "х",
+    "А", "В", "Е", "І", "К", "М", "Н", "О", "Р", "С", "Т", "Х",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest checks; test fixtures use throw-away passwords and run subprocesses.
+"tests/**" = ["S101", "S105", "S106", "S603"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config", "infrastructure", "tests"]
+
+# Type checking. The Django plugin understands models, managers and querysets; the Pydantic
+# plugin understands model fields and validators. Every function body is checked, annotated
+# or not; annotating every function is not required.
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "pydantic.mypy"]
+files = ["apps", "config", "infrastructure"]
+exclude = ["/migrations/"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+strict_equality = true
+# A "# type: ignore" must name the error it silences.
+enable_error_code = ["ignore-without-code"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pydantic-mypy]
+init_typed = true

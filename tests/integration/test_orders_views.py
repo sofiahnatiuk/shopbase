@@ -74,7 +74,8 @@ def test_checkout_page_preselects_the_default_address(client, ready):
 
     content = response.content.decode()
     assert response.status_code == 200
-    assert f'value="{ready.pk}"' in content and "checked" in content
+    assert f'value="{ready.pk}"' in content
+    assert "checked" in content
     assert "39.98" in content
 
 
@@ -113,7 +114,8 @@ def test_coupon_preview_shows_the_discount_without_placing(client, ready):
     )
 
     content = response.content.decode()
-    assert "Coupon SPRING" in content and "35.98" in content  # 39.98 - 4.00
+    assert "Coupon SPRING" in content
+    assert "35.98" in content
     assert not Order.objects.exists()
 
 
@@ -162,7 +164,8 @@ def test_order_list_and_detail(client, order):
     assert order.number in client.get(reverse("orders:list")).content.decode()
 
     content = client.get(reverse("orders:detail", args=[order.number])).content.decode()
-    assert "Awaiting payment" in content and "Order placed" in content
+    assert "Awaiting payment" in content
+    assert "Order placed" in content
     assert "vul. Khreshchatyk 22" in content
 
 

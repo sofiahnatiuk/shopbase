@@ -118,7 +118,7 @@ def test_shipping_needs_packing_first_and_a_tracking_number(paid, staff):
     with pytest.raises(InvalidShipmentTransition):
         ship_order(paid, "UA1", actor=staff)
     pack_order(paid, actor=staff)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="tracking number is required"):
         ship_order(paid, "   ", actor=staff)
     assert Order.objects.get(pk=paid.pk).status == Status.PAID  # nothing half-done
 
@@ -194,7 +194,7 @@ def test_staff_cancel_of_an_unpaid_order_releases_the_reservation(unpaid, staff,
 
 
 def test_a_reason_is_required(paid, staff):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="reason is required"):
         staff_cancel_order(paid, reason="  ", actor=staff)
 
 

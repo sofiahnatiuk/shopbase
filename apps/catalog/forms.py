@@ -46,7 +46,8 @@ class ProductFilterForm(forms.Form):
     )
 
     def clean(self):
-        cleaned_data = super().clean()
+        super().clean()
+        cleaned_data = self.cleaned_data
         min_price, max_price = cleaned_data.get("min_price"), cleaned_data.get("max_price")
         if min_price is not None and max_price is not None and min_price > max_price:
             self.add_error(

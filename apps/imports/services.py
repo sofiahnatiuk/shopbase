@@ -21,8 +21,9 @@ from apps.catalog.services import upsert_product
 from apps.inventory.exceptions import StockAdjustmentError
 from apps.inventory.services import set_on_hand
 
+from .exceptions import ImportFileError
 from .models import ImportJob
-from .readers import READERS, ImportFileError
+from .readers import READERS
 from .schemas import ProductRow
 
 logger = logging.getLogger(__name__)
@@ -104,7 +105,8 @@ def _process_rows(job: ImportJob, binary, note: str, max_rows: int | None) -> No
 def _process(job: ImportJob, raw, note: str) -> str | None:
     """Apply one row. Returns "created", "updated" or "unchanged"; None if it failed."""
     if raw.problem:
-        return _fail(job, raw.line, "", raw.problem)
+        _fail(job, raw.line, "", raw.problem)
+        return None
     try:
         row = ProductRow(**raw.data)
     except ValidationError as error:
@@ -118,9 +120,10 @@ def _process(job: ImportJob, raw, note: str) -> str | None:
         with transaction.atomic():  # a savepoint: a failing row undoes only itself
             return _apply(job, row, note)
     except ProductDataError as error:
-        return _fail(job, raw.line, error.field, error.message)
+        _fail(job, raw.line, error.field, error.message)
     except StockAdjustmentError as error:
-        return _fail(job, raw.line, "on_hand", str(error))
+        _fail(job, raw.line, "on_hand", str(error))
+    return None
 
 
 def _apply(job: ImportJob, row: ProductRow, note: str) -> str:
@@ -138,4 +141,3 @@ def _fail(job: ImportJob, line: int, field: str, message: str, *, count=True) ->
         job.errors.append({"line": line, "field": field, "message": message})
     if count:
         job.rows_failed += 1
-    return None

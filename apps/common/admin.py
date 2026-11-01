@@ -1,6 +1,9 @@
 """Admin helpers shared by several apps."""
 
+from typing import cast
+
 from django.core.exceptions import ValidationError
+from django.db import models
 from django.forms.models import BaseInlineFormSet
 from django.utils.translation import gettext_lazy as _
 
@@ -19,7 +22,8 @@ class SingleFlagInlineFormSet(BaseInlineFormSet):
       hang on display order, so ``save()`` clears the old flag in the database first.
     """
 
-    flag_field = None  # set by subclasses, e.g. "is_default"
+    flag_field: str  # set by subclasses, e.g. "is_default"
+    model: type[models.Model]  # always set for an inline formset
 
     def _flagged_forms(self):
         # Unused extra forms have empty cleaned_data; rows marked for deletion do not count.
@@ -36,7 +40,8 @@ class SingleFlagInlineFormSet(BaseInlineFormSet):
         if any(self.errors):
             return
         if len(self._flagged_forms()) > 1:
-            label = self.model._meta.get_field(self.flag_field).verbose_name
+            field = cast(models.Field, self.model._meta.get_field(self.flag_field))
+            label = field.verbose_name
             raise ValidationError(
                 _("Only one row can have “%(label)s” ticked.") % {"label": label},
                 code="single_flag",

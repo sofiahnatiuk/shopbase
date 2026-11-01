@@ -96,7 +96,8 @@ def test_detail_page_shows_the_product_and_breadcrumbs(client, make_category, ma
 
     content = response.content.decode()
     assert response.status_code == 200
-    assert "Зелений чай" in content and "99.90" in content
+    assert "Зелений чай" in content
+    assert "99.90" in content
     assert [category.name for category in response.context["breadcrumbs"]] == ["Drinks", "Tea"]
 
 

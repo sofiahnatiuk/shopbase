@@ -4,8 +4,8 @@ from django.contrib.auth import get_user_model
 from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.imports.exceptions import ImportFileError
 from apps.imports.models import ImportJob
-from apps.imports.readers import ImportFileError
 from apps.imports.services import format_for, run_import
 
 
@@ -45,8 +45,8 @@ class Command(BaseCommand):
             job.save()
         job = run_import(job)
 
-        for error in job.errors:
-            self.stdout.write(f"line {error['line']} {error['field']}: {error['message']}")
+        for problem in job.errors:
+            self.stdout.write(f"line {problem['line']} {problem['field']}: {problem['message']}")
         summary = (
             f"Import #{job.pk} {job.status}: {job.rows_total} rows, {job.rows_created} created, "
             f"{job.rows_updated} updated, {job.rows_unchanged} unchanged, {job.rows_failed} failed"

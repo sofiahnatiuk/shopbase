@@ -10,7 +10,7 @@ from apps.common.fields import EncryptedTextField
 from .validators import validate_phone_number, validate_timezone_name
 
 
-class UserManager(BaseUserManager):
+class UserManager(BaseUserManager["User"]):
     """Creates users identified by email address instead of a username."""
 
     @classmethod

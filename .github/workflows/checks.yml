@@ -1,0 +1,41 @@
+# Runs scripts/check.sh (static analysis, then the tests) on every push to main and every pull
+# request, in the same dev image and against the same PostgreSQL as local development.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read the code; nothing else.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # Throw-away values for this run only: docker-compose.yml reads .env, which is never
+      # committed. A Fernet key is 32 random bytes, url-safe base64 encoded.
+      - name: Create .env for this run
+        run: |
+          cp .env.example .env
+          secret=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
+          key=$(python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())")
+          password=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+          sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$secret|; s|^FIELD_ENCRYPTION_KEYS=.*|FIELD_ENCRYPTION_KEYS=$key|; s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$password|" .env
+
+      - name: Build the dev image
+        run: docker compose build web
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+
+      # The container runs as a non-root user; let it write its caches into the checkout.
+      - name: Run all checks
+        run: |
+          chmod -R a+rwX .
+          docker compose run --rm web sh scripts/check.sh

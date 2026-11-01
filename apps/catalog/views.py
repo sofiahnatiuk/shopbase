@@ -14,12 +14,9 @@ PRODUCTS_PER_PAGE = 24
 class ProductListView(View):
     def get(self, request):
         form = ProductFilterForm(request.GET)
-        if form.is_valid():
-            products = search_products(form.to_query())
-        else:
-            # Invalid filters (say, a price typed as "abc") show the form errors and no
-            # results, rather than silently ignoring part of what the customer asked for.
-            products = Product.objects.none()
+        # Invalid filters (say, a price typed as "abc") show the form errors and no results,
+        # rather than silently ignoring part of what the customer asked for.
+        products = search_products(form.to_query()) if form.is_valid() else Product.objects.none()
         # get_page() never raises: a page number that is too high or not a number shows
         # the last or first page instead of an error.
         page = Paginator(products, PRODUCTS_PER_PAGE).get_page(request.GET.get("page"))

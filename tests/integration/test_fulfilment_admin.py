@@ -59,7 +59,8 @@ def test_view_only_staff_see_no_buttons_and_are_refused(client, django_user_mode
 
     content = change_page(client, paid)
 
-    assert "Mark packed" not in content and "Cancel and refund" not in content
+    assert "Mark packed" not in content
+    assert "Cancel and refund" not in content
     for name in ("pack", "ship", "deliver", "cancel"):
         assert client.post(url(name, paid)).status_code == 403
 
@@ -68,7 +69,8 @@ def test_fulfilment_staff_can_pack_but_not_cancel(client, django_user_model, pai
     staff_client(client, django_user_model, "fulfil_order")
 
     content = change_page(client, paid)
-    assert "Mark packed" in content and "Cancel and refund" not in content
+    assert "Mark packed" in content
+    assert "Cancel and refund" not in content
 
     client.post(url("pack", paid))
     assert Shipment.objects.get(order=paid).status == "packed"
@@ -94,11 +96,13 @@ def test_buttons_follow_the_workflow(client, django_user_model, paid):
 
     client.post(url("pack", paid))
     content = change_page(client, paid)
-    assert "Ship…" in content and "Mark packed" not in content
+    assert "Ship…" in content
+    assert "Mark packed" not in content
 
     client.post(url("ship", paid), {"tracking_number": "UA987"})
     content = change_page(client, paid)
-    assert "Mark delivered" in content and "Cancel and refund" not in content
+    assert "Mark delivered" in content
+    assert "Cancel and refund" not in content
 
     client.post(url("deliver", paid))
     assert Order.objects.get(pk=paid.pk).status == Order.Status.DELIVERED
@@ -188,7 +192,9 @@ def test_customer_order_page_shows_tracking(client, django_user_model, paid):
 
     content = client.get(reverse("orders:detail", args=[paid.number])).content.decode()
 
-    assert "Tracking number" in content and "UA555" in content and "Shipped on" in content
+    assert "Tracking number" in content
+    assert "UA555" in content
+    assert "Shipped on" in content
 
 
 def test_the_two_status_filters_have_different_titles(client, django_user_model, paid):

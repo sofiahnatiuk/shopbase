@@ -119,7 +119,8 @@ def test_cart_page_shows_lines_and_subtotal(client, customer, tea):
     content = client.get(reverse("cart:detail")).content.decode()
 
     assert '<div class="table-scroll"' in content
-    assert "Tea" in content and "59.97" in content
+    assert "Tea" in content
+    assert "59.97" in content
 
 
 def test_update_and_remove(client, customer, tea):

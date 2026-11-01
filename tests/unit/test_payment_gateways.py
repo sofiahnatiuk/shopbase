@@ -26,7 +26,8 @@ def request(scenario="approve", amount="10.00", key=None):
 def test_scenarios(gateway):
     assert gateway.charge(request("approve")).approved
     declined = gateway.charge(request("decline"))
-    assert not declined.approved and declined.failure_code
+    assert not declined.approved
+    assert declined.failure_code
     with pytest.raises(GatewayError):
         gateway.charge(request("error"))
 

@@ -32,9 +32,9 @@ def pay(client, order, **data):
 def test_order_page_offers_payment_without_any_card_fields(client, order):
     content = client.get(reverse("orders:detail", args=[order.number])).content.decode()
 
-    assert (
-        "Pay now" in content and "Card (test mode)" in content and "Wallet (test mode)" in content
-    )
+    assert "Pay now" in content
+    assert "Card (test mode)" in content
+    assert "Wallet (test mode)" in content
     assert "Test mode: simulate" in content
     for card_field in ("card_number", "cvv", "cvc", "expiry"):
         assert card_field not in content.lower()

@@ -65,9 +65,11 @@ def test_the_service_still_works_after_a_rejected_duplicate():
 
 
 def test_unrelated_integrity_errors_are_not_reported_as_duplicate_email():
-    with mock.patch.object(User.objects, "create_user", side_effect=IntegrityError("boom")):
-        with pytest.raises(IntegrityError, match="boom"):
-            register_user(command())
+    with (
+        mock.patch.object(User.objects, "create_user", side_effect=IntegrityError("boom")),
+        pytest.raises(IntegrityError, match="boom"),
+    ):
+        register_user(command())
 
 
 def test_registration_is_logged_without_the_email_address(caplog):
@@ -82,15 +84,18 @@ def test_database_itself_rejects_emails_that_differ_only_by_case():
     """The constraint holds even for code that bypasses the manager and the service."""
     User.objects.create_user("case@example.com", PASSWORD)
 
-    with pytest.raises(IntegrityError) as error:
-        with transaction.atomic(), connection.cursor() as cursor:
-            cursor.execute(
-                "INSERT INTO accounts_user"
-                " (password, is_superuser, email, first_name, last_name,"
-                "  is_staff, is_active, date_joined)"
-                " VALUES (%s, false, %s, '', '', false, true, now())",
-                ["unusable", "CASE@example.com"],
-            )
+    with (
+        pytest.raises(IntegrityError) as error,
+        transaction.atomic(),
+        connection.cursor() as cursor,
+    ):
+        cursor.execute(
+            "INSERT INTO accounts_user"
+            " (password, is_superuser, email, first_name, last_name,"
+            "  is_staff, is_active, date_joined)"
+            " VALUES (%s, false, %s, '', '', false, true, now())",
+            ["unusable", "CASE@example.com"],
+        )
 
     assert "accounts_user_email_ci_unique" in str(error.value)
 

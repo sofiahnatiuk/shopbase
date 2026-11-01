@@ -97,7 +97,27 @@ pytest
 ```
 
 Inside Docker: `docker compose run --rm web pytest`.
-Lint and format check: `ruff check . && ruff format --check .`
+
+## Checks
+
+Every change must pass one script, which runs static analysis first and the tests last, and
+stops at the first failure:
+
+```bash
+docker compose run --rm web sh scripts/check.sh
+```
+
+| Step | Tool | What it catches |
+|---|---|---|
+| Lint | ruff | Likely bugs, SQL built from strings, hard-coded secrets, naive datetimes, f-strings in log calls, `print()`, overly complex functions, Django and pytest conventions |
+| Format | ruff format | Formatting differences |
+| Types | mypy + django-stubs + Pydantic plugin | Type errors, also inside unannotated functions; understands models, querysets and Pydantic models |
+| Migrations | `makemigrations --check` | Model changes without a migration |
+| Dependencies | pip-audit | Known vulnerabilities in the pinned versions of `requirements/*.txt` (needs network) |
+| Tests | pytest | Includes Django's `check --deploy` on the production settings and the architecture rules |
+
+Rule choices and their reasons are in `pyproject.toml`. GitHub runs the same script on every push
+to `main` and every pull request (`.github/workflows/checks.yml`).
 
 Stock consistency check (exits with an error if stock and its ledger disagree):
 `docker compose run --rm web python manage.py check_stock_ledger`

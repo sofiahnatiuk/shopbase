@@ -1,5 +1,7 @@
 """Checkout and the customer's order pages (login required, D9)."""
 
+from typing import TYPE_CHECKING
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
@@ -23,6 +25,10 @@ from .models import Order
 from .pricing import CouponRejection, quote
 from .selectors import orders_for, orders_with_details, status_timeline
 from .services import cancel_order, pay_order, place_order
+
+if TYPE_CHECKING:
+    # Only in the type stubs (dev dependency); the annotation below is a string.
+    from django_stubs_ext import StrPromise
 
 # Lazy: built at import time, translated when shown (in the customer's language).
 COUPON_MESSAGES = {
@@ -120,7 +126,7 @@ class CancelOrderView(LoginRequiredMixin, View):
         return redirect("orders:detail", number=number)
 
 
-PAYMENT_MESSAGES = {
+PAYMENT_MESSAGES: "dict[str, tuple[int, StrPromise]]" = {
     Payment.Status.SUCCEEDED: (messages.SUCCESS, gettext_lazy("Payment received. Thank you!")),
     Payment.Status.DECLINED: (
         messages.ERROR,

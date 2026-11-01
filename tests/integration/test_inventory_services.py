@@ -93,7 +93,7 @@ def test_receiving_creates_the_stock_item_and_a_restock_movement(make_product, d
 
 @pytest.mark.parametrize("quantity", [0, -1])
 def test_receiving_needs_a_positive_quantity(make_product, quantity):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="quantity must be positive"):
         receive_stock(make_product(), quantity)
 
 
@@ -156,7 +156,7 @@ def test_available_units_shrink_as_reservations_are_made(tea):
 
 @pytest.mark.parametrize("lines", [{}, {1: 0}, {1: -2}])
 def test_invalid_reservation_requests(lines):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"nothing to reserve|quantities must be positive"):
         reserve(lines)
 
 

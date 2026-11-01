@@ -23,7 +23,8 @@ class ReportRangeForm(forms.Form):
         super().__init__(data if data and "start" in data else defaults, **kwargs)
 
     def clean(self):
-        cleaned_data = super().clean()
+        super().clean()
+        cleaned_data = self.cleaned_data
         if not self.errors:
             try:
                 self.period = ReportRange(

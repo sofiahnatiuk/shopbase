@@ -71,9 +71,11 @@ def test_rows_written_with_an_old_key_stay_readable_after_rotation(profile):
 
 
 def test_missing_key_is_reported_without_the_stored_value(profile):
-    with override_settings(FIELD_ENCRYPTION_KEYS=[Fernet.generate_key().decode()]):
-        with pytest.raises(ImproperlyConfigured) as error:
-            CustomerProfile.objects.get(pk=profile.pk)
+    with (
+        override_settings(FIELD_ENCRYPTION_KEYS=[Fernet.generate_key().decode()]),
+        pytest.raises(ImproperlyConfigured) as error,
+    ):
+        CustomerProfile.objects.get(pk=profile.pk)
 
     assert "CustomerProfile.phone" in str(error.value)
     assert raw_phone(profile) not in str(error.value)

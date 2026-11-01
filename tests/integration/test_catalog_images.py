@@ -33,7 +33,8 @@ def make_image(make_product):
 def test_image_is_stored_under_products_with_its_size(make_image):
     image = make_image(size=(640, 480))
 
-    assert image.image.name.startswith("products/") and image.image.name.endswith(".webp")
+    assert image.image.name.startswith("products/")
+    assert image.image.name.endswith(".webp")
     assert default_storage.exists(image.image.name)
     assert (image.width, image.height) == (640, 480)
 
@@ -88,9 +89,13 @@ def test_file_survives_when_the_deletion_is_rolled_back(make_image):
     class Abort(Exception):
         pass
 
-    with pytest.raises(Abort), transaction.atomic():
-        ProductImage.objects.filter(pk=image.pk).delete()
-        raise Abort
+    def delete_then_roll_back():
+        with transaction.atomic():
+            ProductImage.objects.filter(pk=image.pk).delete()
+            raise Abort
+
+    with pytest.raises(Abort):
+        delete_then_roll_back()
 
     # The on-commit callback was discarded with the rollback.
     assert default_storage.exists(name)

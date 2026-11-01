@@ -5,6 +5,8 @@ a ``username`` field). The storefront forms validate browser input; the registra
 form hands a typed command to the service layer (decision D17).
 """
 
+from typing import cast
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth import password_validation
@@ -63,7 +65,8 @@ class RegistrationForm(forms.Form):
     )
 
     def clean(self):
-        cleaned_data = super().clean()
+        super().clean()
+        cleaned_data = self.cleaned_data
         password1 = cleaned_data.get("password1")
         password2 = cleaned_data.get("password2")
 
@@ -145,7 +148,7 @@ class ProfileForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["timezone"].choices = _timezone_choices()
+        cast(forms.ChoiceField, self.fields["timezone"]).choices = _timezone_choices()
 
     @classmethod
     def initial_from(cls, profile: CustomerProfile) -> dict:

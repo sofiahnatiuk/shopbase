@@ -21,6 +21,10 @@ SECURE_SSL_REDIRECT = env.secure_ssl_redirect
 # redirect to HTTPS would make it fail. The page shows only whether the database answers.
 SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_HSTS_SECONDS = 31_536_000 if env.secure_ssl_redirect else 0
+# HSTS covers the shop's own host only. Including every subdomain (W005) and asking browsers
+# to preload HTTPS for the domain (W021) affect the owner's whole domain, and preloading is
+# hard to undo, so they are a deployment decision, not a default of this code.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 LANGUAGE_COOKIE_SECURE = True

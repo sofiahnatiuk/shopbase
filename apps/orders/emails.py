@@ -18,6 +18,7 @@ from django.db.models import Min
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.services import ensure_profile
@@ -32,7 +33,7 @@ Status = Order.Status
 
 # Statuses that send an email: template name and subject. "Delivered" sends none: the
 # customer is holding the parcel already.
-EMAILS = {
+EMAILS: dict[str, tuple[str, Promise]] = {
     Status.PENDING_PAYMENT: ("placed", _("Order %(number)s placed: please complete the payment")),
     Status.PAID: ("paid", _("Payment received for order %(number)s")),
     Status.SHIPPED: ("shipped", _("Order %(number)s is on its way")),
@@ -71,7 +72,7 @@ def build_status_email(order: Order, status: str) -> EmailMultiAlternatives:
             **_details(order, status),
         }
         message = EmailMultiAlternatives(
-            subject=subject % {"number": order.number},
+            subject=str(subject) % {"number": order.number},
             body=render_to_string(f"emails/orders/{template}.txt", context),
             to=[order.user.email],
         )

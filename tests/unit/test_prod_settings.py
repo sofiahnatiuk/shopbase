@@ -66,3 +66,17 @@ def test_only_the_health_check_is_exempt_from_the_https_redirect():
     )
 
     assert result.stdout.split("\n")[:2] == ["/health/ no redirect", "/products/ 301"]
+
+
+def test_djangos_deployment_check_passes():
+    """``manage.py check --deploy``: Django's own review of the production security settings
+    (HTTPS, HSTS, secure cookies, DEBUG, SECRET_KEY...). Any warning fails."""
+    result = import_prod_settings(
+        DJANGO_SETTINGS_MODULE="config.settings.prod",
+        code=(
+            "import django; django.setup(); from django.core.management import call_command; "
+            "call_command('check', deploy=True, fail_level='WARNING')"
+        ),
+    )
+
+    assert result.returncode == 0, result.stderr

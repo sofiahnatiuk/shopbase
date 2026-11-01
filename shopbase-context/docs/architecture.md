@@ -42,12 +42,14 @@ Each app follows the same shape: `models.py`, `services.py` (writes, business ru
 ```
 common  <-  accounts, catalog  <-  inventory  <-  cart
 payments, shipping: leaf services; they never import orders code (FK to orders by string label)
-orders: orchestrates checkout (inventory + payments + shipping + cart)
+orders: orchestrates checkout (inventory + payments + shipping + cart); reads accounts for emails
 reports: reads the database only through SQLAlchemy, imports no other app's code
 imports: calls catalog / inventory services
 ```
 
-Public interface of an app = its `services.py` and `selectors.py`. Other apps do not reach into its
+These rules are checked by `tests/unit/test_architecture.py`, which fails on any import an app
+is not allowed (and on exceptions outside D20). Public interface of an app = its `services.py`
+and `selectors.py`. Other apps do not reach into its
 models for writes. `inventory` never imports `orders`; reservations are linked to orders by a
 `token` UUID stored on the order (D8).
 
@@ -312,6 +314,9 @@ browser --HTTPS--> nginx (proxy) --HTTP--> gunicorn (app, prod image) ---> Postg
   database (status reasons are `gettext_noop` and translated when shown; staff-typed text and import
   errors are shown as written). Product content stays single-language. `makemessages` and
   `compilemessages` need GNU gettext (in the dev image only).
+- **Static analysis (D36):** `scripts/check.sh` runs ruff (extended rules), mypy with the Django and
+  Pydantic plugins, `makemigrations --check`, pip-audit and pytest (which includes `check --deploy`
+  and the architecture rules); CI runs the same script.
 - **Tests:** PostgreSQL for anything touching the database. External boundaries (payment gateway, clock,
   storage) are replaced with fakes from `tests/fakes/` via dependency injection.
 

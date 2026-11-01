@@ -6,6 +6,7 @@ coupon. Checkout code only ever calls ``strategy.discount(...)``, so adding a ne
 discount means one new class and one entry in ``_STRATEGIES``; nothing else changes.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
@@ -60,7 +61,7 @@ class FixedAmountDiscount:
         return min(to_money(self.amount), subtotal)
 
 
-_STRATEGIES = {
+_STRATEGIES: dict[str, Callable[[Coupon], DiscountStrategy]] = {
     Coupon.Kind.PERCENT: lambda coupon: PercentageDiscount(coupon.value),
     Coupon.Kind.FIXED: lambda coupon: FixedAmountDiscount(coupon.value),
 }
@@ -121,7 +122,7 @@ def quote(subtotal: Decimal, coupon_code: str = "", *, clock: Clock = system_clo
 
     coupon = Coupon.objects.filter(code__iexact=code).first()
     rejection = coupon_rejection(coupon, subtotal, clock.now())
-    if rejection is not None:
+    if coupon is None or rejection is not None:  # no coupon: rejection is NOT_FOUND
         return PriceQuote(
             subtotal=subtotal, discount=ZERO, total=subtotal, coupon_rejection=rejection
         )

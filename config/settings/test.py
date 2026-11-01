@@ -15,7 +15,7 @@ os.environ.setdefault("SECRET_KEY", "test-only-secret-key-never-used-outside-the
 # nothing encrypted with an earlier key needs to be read back. No key is committed.
 os.environ.setdefault("FIELD_ENCRYPTION_KEYS", Fernet.generate_key().decode())
 
-from .base import *  # noqa: E402, F403
+from .base import *  # noqa: F403
 
 DEBUG = False
 

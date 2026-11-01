@@ -38,10 +38,12 @@ def upsert_product(command: ProductUpsertCommand) -> UpsertResult:
     product = Product.objects.select_for_update().filter(sku=sku).first()
 
     if product is None:
-        for field in ("name", "price", "category_slug"):
-            if getattr(command, field) is None:
-                name = "category" if field == "category_slug" else field
-                raise ProductDataError(name, "required for a new product")
+        if command.name is None:
+            raise ProductDataError("name", "required for a new product")
+        if command.price is None:
+            raise ProductDataError("price", "required for a new product")
+        if command.category_slug is None:
+            raise ProductDataError("category", "required for a new product")
         product = Product.objects.create(
             sku=sku,
             name=command.name,
@@ -53,7 +55,7 @@ def upsert_product(command: ProductUpsertCommand) -> UpsertResult:
         logger.info("Product created: sku=%s id=%s", sku, product.pk)
         return UpsertResult(product, "created")
 
-    changes = {
+    changes: dict[str, object] = {
         field: value
         for field, value in {
             "name": command.name,

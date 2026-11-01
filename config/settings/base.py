@@ -5,6 +5,7 @@ and prod modules import everything from here and override what differs.
 """
 
 from decimal import Decimal
+from typing import Any
 
 from django.utils.translation import gettext_lazy as _
 
@@ -180,7 +181,7 @@ IMPORT_MAX_ROWS = 20_000
 # Payment gateways the shop offers (code -> class path and constructor options), built by
 # infrastructure.payments.factory.get_gateway(). Only test gateways: no real provider is ever
 # used and no card data is ever collected.
-PAYMENT_GATEWAYS = {
+PAYMENT_GATEWAYS: dict[str, dict[str, Any]] = {
     "test_card": {"class": "infrastructure.payments.gateways.TestCardGateway"},
     "test_wallet": {
         "class": "infrastructure.payments.gateways.TestWalletGateway",
