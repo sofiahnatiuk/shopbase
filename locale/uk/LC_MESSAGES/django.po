@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ShopBase\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 08:22+0000\n"
+"POT-Creation-Date: 2026-11-01 10:09+0000\n"
 "PO-Revision-Date: 2026-10-31 21:00+0000\n"
 "Last-Translator: ShopBase\n"
 "Language-Team: Ukrainian\n"
@@ -702,10 +702,12 @@ msgstr "Відправлено, номер для відстеження %(track
 msgid "Ship order %(number)s"
 msgstr "Відправити замовлення %(number)s"
 
-msgid "Order cancelled and stock returned, but the refund failed. Retry it."
+msgid ""
+"Order cancelled and stock returned, but the refund failed. Use “Retry "
+"refund” on this page."
 msgstr ""
 "Замовлення скасовано, товар повернуто на склад, але повернення коштів не "
-"вдалося. Спробуйте ще раз."
+"вдалося. Скористайтеся кнопкою “Повторити повернення коштів” на цій сторінці."
 
 msgid "Order cancelled."
 msgstr "Замовлення скасовано."
@@ -713,6 +715,17 @@ msgstr "Замовлення скасовано."
 #, python-format
 msgid "Cancel order %(number)s"
 msgstr "Скасувати замовлення %(number)s"
+
+msgid "Nothing is left to refund."
+msgstr "Коштів для повернення не залишилося."
+
+msgid "The payment has been refunded."
+msgstr "Кошти за платіж повернуто."
+
+msgid "The refund failed again. Try later; the gateway may be down."
+msgstr ""
+"Повернення коштів знову не вдалося. Спробуйте пізніше: платіжний шлюз може "
+"бути недоступний."
 
 #, python-format
 msgid "Order %(number)s placed: please complete the payment"
@@ -1208,6 +1221,9 @@ msgstr "Відправити…"
 
 msgid "Mark delivered"
 msgstr "Позначити як доставлене"
+
+msgid "Retry refund"
+msgstr "Повторити повернення коштів"
 
 msgid "Cancel and refund…"
 msgstr "Скасувати й повернути кошти…"

@@ -585,3 +585,20 @@ patterns used, what was kept and why, and these three changes.
 Changes (no behaviour change): shared read-only admin classes in `apps/common/admin.py` used by
 six admins; `TransitionTable` in `apps/common/transitions.py` for orders and shipping;
 `gateway_class()` in the payment factory and a `TestModeGateway` base for the test gateways.
+
+Code review (Step 3.15), run on 2026-11-01 by Claude in the dev image against the Compose `db`
+service, as above. Findings, fixes and recommendations are in `docs/code-review.md`.
+
+| Check | Result |
+|---|---|
+| `sh scripts/check.sh` | Pass: ruff, format, mypy (134 files, no issues), migrations, pip-audit, pytest 846 passed (23 new: `test_downloads`, `test_refund_retry`, the import crash test) |
+| `makemessages` / `msgfmt --check` | 473 translated messages (5 new) |
+| Production stack | `compose.prod.yml config` valid; the new `scheduler` service ran both jobs ("0 expired order(s) cancelled.", "No refunds left to retry.") |
+| `zensical build --strict --clean` | Pass |
+
+Fixed: CSV formula injection in the report and import-error downloads (shared `csv_download`);
+the dev server published on all interfaces with `DEBUG=True` (now `127.0.0.1`); no way to retry a
+failed refund (service, admin button, `retry_refunds` command); no scheduler for the expiry job in
+the production stack; an import that crashed stayed "Running" (now FAILED, clock injected).
+The guard test `test_source_files` caught a literal U+FEFF that the editing tool wrote into two of
+the new files; replaced with the escape.

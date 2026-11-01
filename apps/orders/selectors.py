@@ -6,6 +6,8 @@ from itertools import pairwise
 
 from django.db.models import QuerySet
 
+from apps.payments.models import Payment
+
 from .models import Order
 
 
@@ -66,3 +68,15 @@ def status_timeline(order: Order) -> list[TimelineStep]:
             )
         )
     return steps
+
+
+def orders_awaiting_refund() -> QuerySet[Order]:
+    """Cancelled orders that still hold a succeeded payment: the refund failed (the gateway
+    was down) or was interrupted, and must be tried again. Oldest cancellation first."""
+    return (
+        Order.objects.filter(
+            status=Order.Status.CANCELLED, payments__status=Payment.Status.SUCCEEDED
+        )
+        .distinct()
+        .order_by("cancelled_at")
+    )

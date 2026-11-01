@@ -344,3 +344,27 @@ def staff_cancel_order(
         payment = Payment.objects.get(order=locked, status=Payment.Status.SUCCEEDED)
     logger.info("Paid order cancelled by staff: number=%s", locked.number)
     return payments.refund(payment.pk, gateway=gateway, clock=clock)
+
+
+def retry_refund(
+    order: Order, *, gateway=None, clock: Clock = system_clock
+) -> PaymentResult | None:
+    """Try again to refund a cancelled order whose refund failed (D27, D28).
+
+    Safe to repeat: the refund reuses the payment's idempotency key, so the gateway pays out
+    at most once, and a payment already refunded is left alone. Returns None when there is
+    nothing left to refund.
+
+    Raises:
+        OrderNotFulfillableError: the order is not cancelled (only cancelled orders are
+            refunded; a paid order is cancelled with ``staff_cancel_order``).
+    """
+    order = Order.objects.get(pk=order.pk)  # the current status, not the caller's copy
+    if order.status != Status.CANCELLED:
+        raise OrderNotFulfillableError(order.status)
+    payment = order.payments.filter(status=Payment.Status.SUCCEEDED).first()
+    if payment is None:
+        return None
+    result = payments.refund(payment.pk, gateway=gateway, clock=clock)
+    logger.info("Refund retried: number=%s status=%s", order.number, result.status)
+    return result

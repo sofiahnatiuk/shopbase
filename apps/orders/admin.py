@@ -24,7 +24,13 @@ from .exceptions import (
 )
 from .forms import CancelOrderForm, ShipForm
 from .models import Coupon, Order, OrderItem, OrderStatusHistory
-from .services import deliver_order, pack_order, ship_order, staff_cancel_order
+from .services import (
+    deliver_order,
+    pack_order,
+    retry_refund,
+    ship_order,
+    staff_cancel_order,
+)
 
 
 class CurrentlyValidFilter(admin.SimpleListFilter):
@@ -193,6 +199,11 @@ class OrderAdmin(ReadOnlyModelAdmin):
             path("<int:pk>/ship/", view(self.ship_view), name="orders_order_ship"),
             path("<int:pk>/deliver/", view(self.deliver_view), name="orders_order_deliver"),
             path("<int:pk>/cancel/", view(self.cancel_view), name="orders_order_cancel"),
+            path(
+                "<int:pk>/retry-refund/",
+                view(self.retry_refund_view),
+                name="orders_order_retry_refund",
+            ),
             *super().get_urls(),
         ]
 
@@ -216,6 +227,10 @@ class OrderAdmin(ReadOnlyModelAdmin):
             "deliver": fulfil and order.status == Status.SHIPPED,
             "cancel": self.has_cancel_paid_permission(request)
             and order.status in (Status.PENDING_PAYMENT, Status.PAID),
+            # A cancelled order whose payment is still not refunded (the gateway failed).
+            "retry_refund": self.has_cancel_paid_permission(request)
+            and order.status == Status.CANCELLED
+            and order.payments.filter(status=Payment.Status.SUCCEEDED).exists(),
         }
 
     def _order_or_denied(self, request, pk, permission):
@@ -278,13 +293,37 @@ class OrderAdmin(ReadOnlyModelAdmin):
             if result is not None and result.failure_code == "refund_failed":
                 self.message_user(
                     request,
-                    _("Order cancelled and stock returned, but the refund failed. Retry it."),
+                    _(
+                        "Order cancelled and stock returned, but the refund failed. Use "
+                        "“Retry refund” on this page."
+                    ),
                     messages.WARNING,
                 )
             else:
                 self.message_user(request, _("Order cancelled."), messages.SUCCESS)
             return self._back(order)
         return self._form_page(request, order, form, _("Cancel order %(number)s"))
+
+    def retry_refund_view(self, request, pk):
+        order = self._order_or_denied(request, pk, self.has_cancel_paid_permission)
+        if request.method != "POST":
+            return self._back(order)
+        try:
+            result = retry_refund(order)
+        except STAFF_ERRORS as error:
+            self.message_user(request, str(error), messages.ERROR)
+        else:
+            if result is None:
+                self.message_user(request, _("Nothing is left to refund."), messages.INFO)
+            elif result.status == Payment.Status.REFUNDED:
+                self.message_user(request, _("The payment has been refunded."), messages.SUCCESS)
+            else:
+                self.message_user(
+                    request,
+                    _("The refund failed again. Try later; the gateway may be down."),
+                    messages.WARNING,
+                )
+        return self._back(order)
 
     def _form_page(self, request, order, form, title):
         context = {

@@ -52,6 +52,29 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # Recurring jobs, every 5 minutes: cancel unpaid orders whose reservation ran out (D11), so
+  # abandoned checkouts do not hold stock, and retry refunds that failed (a gateway outage).
+  # A failing run is logged and the loop goes on; the next run tries again.
+  scheduler:
+    image: shopbase:prod  # built by the app service
+    pull_policy: never
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: db
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          python manage.py release_expired_reservations || echo "release_expired_reservations failed"
+          python manage.py retry_refunds || echo "retry_refunds: some refunds are still failing"
+          sleep 300
+        done
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
   proxy:
     image: nginx:1.30.6-alpine
     environment:

@@ -1,15 +1,13 @@
-import csv
-
 from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
 from apps.common.admin import ReadOnlyModelAdmin
+from apps.common.downloads import csv_download
 
 from .forms import ImportUploadForm
 from .models import ImportJob
@@ -123,10 +121,8 @@ class ImportJobAdmin(ReadOnlyModelAdmin):
         job = get_object_or_404(ImportJob, pk=pk)
         if not self.has_view_permission(request, job):
             raise PermissionDenied
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="import-{job.pk}-errors.csv"'
-        response.write("\ufeff")  # byte-order mark, so Excel opens it as UTF-8
-        writer = csv.writer(response)
-        writer.writerow(["line", "field", "message"])
-        writer.writerows((error["line"], error["field"], error["message"]) for error in job.errors)
-        return response
+        return csv_download(
+            f"import-{job.pk}-errors.csv",
+            ["line", "field", "message"],
+            ((error["line"], error["field"], error["message"]) for error in job.errors),
+        )

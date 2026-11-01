@@ -13,11 +13,11 @@ import logging
 from pathlib import Path
 
 from django.db import transaction
-from django.utils import timezone
 from pydantic import ValidationError
 
 from apps.catalog.exceptions import ProductDataError
 from apps.catalog.services import upsert_product
+from apps.common.clock import Clock, system_clock
 from apps.inventory.exceptions import StockAdjustmentError
 from apps.inventory.services import set_on_hand
 
@@ -50,15 +50,23 @@ def format_for(filename: str) -> str:
         raise ImportFileError("Upload a .csv or .jsonl file.") from None
 
 
-def run_import(job: ImportJob, *, max_rows: int | None = None) -> ImportJob:
-    """Process the job's file. Never raises for bad data: the job records what happened."""
+def run_import(
+    job: ImportJob, *, max_rows: int | None = None, clock: Clock = system_clock
+) -> ImportJob:
+    """Process the job's file. Never raises: the job records what happened.
+
+    Bad data is reported per row or, for the whole file, as ``file_error``. An unexpected
+    error (a bug, the database going away) also ends the job as FAILED instead of leaving it
+    "running" for ever; the traceback goes to the log. Rows before it are kept, as in any
+    real run (each row is its own savepoint), and the message says so.
+    """
     job.status = ImportJob.Status.RUNNING
-    job.started_at = timezone.now()
+    job.started_at = clock.now()
     job.save(update_fields=["status", "started_at"])
     note = f"import #{job.pk}"
 
-    with job.file.open("rb") as binary:
-        try:
+    try:
+        with job.file.open("rb") as binary:
             if job.dry_run:
                 try:
                     with transaction.atomic():
@@ -68,13 +76,20 @@ def run_import(job: ImportJob, *, max_rows: int | None = None) -> ImportJob:
                     pass
             else:
                 _process_rows(job, binary, note, max_rows)
-        except ImportFileError as error:
-            job.status = ImportJob.Status.FAILED
-            job.file_error = str(error)
-        else:
-            job.status = ImportJob.Status.DONE
+    except ImportFileError as error:
+        job.status = ImportJob.Status.FAILED
+        job.file_error = str(error)
+    except Exception:
+        logger.exception("Import %s stopped by an unexpected error", job.pk)
+        job.status = ImportJob.Status.FAILED
+        job.file_error = (
+            f"The import stopped unexpectedly after {job.rows_total} rows; rows before that "
+            "were applied (none in a dry run). The details are in the server log."
+        )
+    else:
+        job.status = ImportJob.Status.DONE
 
-    job.finished_at = timezone.now()
+    job.finished_at = clock.now()
     job.save()
     logger.info(
         "Import %s %s: rows=%s created=%s updated=%s unchanged=%s failed=%s dry_run=%s",

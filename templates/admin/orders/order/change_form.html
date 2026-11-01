@@ -26,6 +26,14 @@
       </form>
     </li>
   {% endif %}
+  {% if staff_actions.retry_refund %}
+    <li>
+      <form method="post" action="{% url 'admin:orders_order_retry_refund' original.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="historylink staff-action">{% translate "Retry refund" %}</button>
+      </form>
+    </li>
+  {% endif %}
   {% if staff_actions.cancel %}
     <li><a href="{% url 'admin:orders_order_cancel' original.pk %}" class="historylink">{% translate "Cancel and refund…" %}</a></li>
   {% endif %}

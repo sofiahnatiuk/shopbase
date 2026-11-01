@@ -122,8 +122,13 @@ to `main` and every pull request (`.github/workflows/checks.yml`).
 Stock consistency check (exits with an error if stock and its ledger disagree):
 `docker compose run --rm web python manage.py check_stock_ledger`
 
-Cancel unpaid orders whose reservation ran out (schedule every few minutes in production):
+Cancel unpaid orders whose reservation ran out (the production stack's `scheduler` service
+runs it every 5 minutes):
 `docker compose run --rm web python manage.py release_expired_reservations`
+
+Retry refunds that failed because the gateway was down (also run by the scheduler; staff can
+use "Retry refund" on the order's admin page):
+`docker compose run --rm web python manage.py retry_refunds`
 
 ## Product imports
 
@@ -342,6 +347,7 @@ computer):
    certificate. `docker compose --env-file .env.prod -f compose.prod.yml logs` shows nginx's access
    log and Django's log; the `rid=` / `[...]` request IDs match.
 
-Stop with `... down` (data kept) or `... down -v` (data deleted). Without a reachable SMTP server
+A `scheduler` service runs `release_expired_reservations` and `retry_refunds` every 5
+minutes. Stop with `... down` (data kept) or `... down -v` (data deleted). Without a reachable SMTP server
 (`EMAIL_*` in `.env.prod`) order emails fail; that is logged and orders work normally.
 <!-- --8<-- [end:site] -->

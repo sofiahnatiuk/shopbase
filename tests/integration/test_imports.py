@@ -1,6 +1,7 @@
 """Product imports: the catalog upsert, stock levels, run_import, the command and the admin."""
 
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -16,6 +17,7 @@ from apps.catalog.exceptions import ProductDataError
 from apps.catalog.models import Product
 from apps.catalog.schemas import ProductUpsertCommand
 from apps.catalog.services import upsert_product
+from apps.imports import services as import_services
 from apps.imports.models import ImportJob
 from apps.imports.services import run_import
 from apps.inventory.exceptions import StockAdjustmentError
@@ -253,6 +255,26 @@ def test_query_cost_per_row_stays_the_same_as_the_file_grows(tea_category):
     ten, twenty, thirty = queries_for(10, 0), queries_for(20, 100), queries_for(30, 300)
 
     assert twenty - ten == thirty - twenty, (ten, twenty, thirty)
+
+
+def test_an_unexpected_error_ends_the_job_as_failed_not_running(tea_category, caplog):
+    job = job_for("sku,name,price,category\nA-1,Tea,1.00,tea\nA-2,Mug,2.00,tea\n")
+    real_apply = import_services._apply
+
+    def apply_with_a_bug_on_the_second_row(job, row, note):
+        if row.sku == "A-2":
+            raise RuntimeError("a bug")
+        return real_apply(job, row, note)
+
+    with mock.patch.object(import_services, "_apply", apply_with_a_bug_on_the_second_row):
+        run_import(job)
+
+    job.refresh_from_db()
+    assert job.status == ImportJob.Status.FAILED
+    assert job.finished_at is not None
+    assert "stopped unexpectedly after 2 rows" in job.file_error
+    assert f"Import {job.pk} stopped by an unexpected error" in caplog.text
+    assert Product.objects.filter(sku="A-1").exists()  # the row before the error was kept
 
 
 # --- management command ------------------------------------------------------------
