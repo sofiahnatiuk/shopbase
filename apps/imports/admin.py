@@ -9,13 +9,15 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.admin import ReadOnlyModelAdmin
+
 from .forms import ImportUploadForm
 from .models import ImportJob
 from .services import run_import
 
 
 @admin.register(ImportJob)
-class ImportJobAdmin(admin.ModelAdmin):
+class ImportJobAdmin(ReadOnlyModelAdmin):
     """Upload a file to start an import (it runs straight away); afterwards the job is a
     read-only record with its counters, errors and an error report download."""
 
@@ -52,13 +54,8 @@ class ImportJobAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
+        # The one door this read-only admin opens: uploading a file starts an import.
         return request.user.has_perm("imports.run_import")
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
     def get_form(self, request, obj=None, change=False, **kwargs):
         if obj is None:

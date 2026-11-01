@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils.translation import gettext_noop
 
 from apps.common.clock import Clock, system_clock
+from apps.common.transitions import TransitionTable
 
 from .emails import send_status_email
 from .exceptions import InvalidStatusTransition
@@ -17,18 +18,21 @@ from .models import Order, OrderStatusHistory
 
 Status = Order.Status
 
-TRANSITIONS: dict[str, frozenset[str]] = {
-    Status.PENDING_PAYMENT: frozenset({Status.PAID, Status.CANCELLED}),
-    Status.PAID: frozenset({Status.SHIPPED, Status.CANCELLED}),
-    Status.SHIPPED: frozenset({Status.DELIVERED}),
-    Status.DELIVERED: frozenset(),  # final
-    Status.CANCELLED: frozenset(),  # final
-}
+TRANSITIONS = TransitionTable(
+    Status,
+    {
+        Status.PENDING_PAYMENT: {Status.PAID, Status.CANCELLED},
+        Status.PAID: {Status.SHIPPED, Status.CANCELLED},
+        Status.SHIPPED: {Status.DELIVERED},
+        Status.DELIVERED: set(),  # final
+        Status.CANCELLED: set(),  # final
+    },
+)
 
 
 def can_change(current: str, new: str) -> bool:
     """Whether the transition table allows going from ``current`` to ``new``."""
-    return new in TRANSITIONS[current]
+    return TRANSITIONS.allows(current, new)
 
 
 def record_placed(order: Order, *, clock: Clock = system_clock, actor=None) -> None:

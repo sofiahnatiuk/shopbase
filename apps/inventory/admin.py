@@ -3,6 +3,8 @@ from django.contrib import admin
 from django.db.models import F
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.admin import ReadOnlyModelAdmin
+
 from .models import Reservation, StockItem, StockMovement
 from .selectors import LOW_STOCK_LEVEL
 from .services import adjust_stock, receive_stock
@@ -103,21 +105,8 @@ class StockItemAdmin(admin.ModelAdmin):
         obj.refresh_from_db()
 
 
-class ReadOnlyAdmin(admin.ModelAdmin):
-    """History and checkout state: visible to staff, changed only by the services."""
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-
 @admin.register(StockMovement)
-class StockMovementAdmin(ReadOnlyAdmin):
+class StockMovementAdmin(ReadOnlyModelAdmin):
     list_display = (
         "created_at",
         "stock_item",
@@ -134,7 +123,7 @@ class StockMovementAdmin(ReadOnlyAdmin):
 
 
 @admin.register(Reservation)
-class ReservationAdmin(ReadOnlyAdmin):
+class ReservationAdmin(ReadOnlyModelAdmin):
     list_display = ("token", "product", "quantity", "status", "created_at", "expires_at")
     list_select_related = ("product",)
     list_filter = ("status",)

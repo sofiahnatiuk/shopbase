@@ -7,7 +7,12 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 
-from infrastructure.payments.factory import UnknownGatewayError, gateway_choices, get_gateway
+from infrastructure.payments.factory import (
+    UnknownGatewayError,
+    gateway_choices,
+    gateway_class,
+    get_gateway,
+)
 from infrastructure.payments.gateways import (
     ChargeRequest,
     GatewayError,
@@ -69,3 +74,26 @@ def test_a_misconfigured_class_path_is_reported_clearly():
 
 def test_gateway_choices_follow_settings():
     assert [code for code, _label in gateway_choices()] == ["test_card", "test_wallet"]
+
+
+class NeedsCredentials:
+    """Stands in for a real provider whose constructor needs credentials or a network."""
+
+    code = "bank"
+    label = "Bank"
+
+    def __init__(self):
+        raise RuntimeError("no credentials in this environment")
+
+
+@override_settings(
+    PAYMENT_GATEWAYS={"bank": {"class": "tests.unit.test_payment_gateways.NeedsCredentials"}}
+)
+def test_listing_the_choices_does_not_build_any_gateway():
+    assert gateway_class("bank") is NeedsCredentials
+    assert gateway_choices() == [("bank", "Bank")]
+
+
+def test_gateway_class_rejects_unknown_codes():
+    with pytest.raises(UnknownGatewayError):
+        gateway_class("real_bank")

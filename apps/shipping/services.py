@@ -8,19 +8,23 @@ and has already locked the order row; each function also locks the shipment row.
 from dataclasses import dataclass
 
 from apps.common.clock import Clock, system_clock
+from apps.common.transitions import TransitionTable
 
 from .exceptions import InvalidShipmentTransition
 from .models import Shipment
 
 Status = Shipment.Status
 
-TRANSITIONS: dict[str, frozenset[str]] = {
-    Status.PENDING: frozenset({Status.PACKED, Status.CANCELLED}),
-    Status.PACKED: frozenset({Status.SHIPPED, Status.CANCELLED}),
-    Status.SHIPPED: frozenset({Status.DELIVERED}),  # no cancelling once it has left
-    Status.DELIVERED: frozenset(),
-    Status.CANCELLED: frozenset(),
-}
+TRANSITIONS = TransitionTable(
+    Status,
+    {
+        Status.PENDING: {Status.PACKED, Status.CANCELLED},
+        Status.PACKED: {Status.SHIPPED, Status.CANCELLED},
+        Status.SHIPPED: {Status.DELIVERED},  # no cancelling once it has left
+        Status.DELIVERED: set(),
+        Status.CANCELLED: set(),
+    },
+)
 
 
 @dataclass(frozen=True)
@@ -51,7 +55,7 @@ def create_shipment(order_id: int, address: DeliveryAddress) -> Shipment:
 
 def _move(order_id: int, new: str, *, clock: Clock, **fields) -> Shipment:
     shipment = Shipment.objects.select_for_update().get(order_id=order_id)
-    if new not in TRANSITIONS[shipment.status]:
+    if not TRANSITIONS.allows(shipment.status, new):
         raise InvalidShipmentTransition(shipment.status, new)
     shipment.status = new
     for name, value in fields.items():

@@ -2,6 +2,7 @@
 
 from typing import cast
 
+from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.forms.models import BaseInlineFormSet
@@ -59,3 +60,41 @@ class SingleFlagInlineFormSet(BaseInlineFormSet):
                 current = current.exclude(pk=keep_pk)
             current.update(**{self.flag_field: False})
         return super().save(commit=commit)
+
+
+class ReadOnlyModelAdmin(admin.ModelAdmin):
+    """For data that changes only through the services (ledger, payments, orders, carts):
+    staff with the "view" permission see it; nobody adds, edits or deletes it in the admin.
+
+    A subclass may still open one door, e.g. ``ImportJobAdmin`` allows adding (uploading).
+    """
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class ReadOnlyInlineMixin:
+    """For inlines: rows shown on the parent's page, never added, changed or deleted there."""
+
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+class ReadOnlyTabularInline(ReadOnlyInlineMixin, admin.TabularInline):
+    """A read-only inline shown as a table (one row per object)."""
+
+
+class ReadOnlyStackedInline(ReadOnlyInlineMixin, admin.StackedInline):
+    """A read-only inline shown as a form (one block per object)."""

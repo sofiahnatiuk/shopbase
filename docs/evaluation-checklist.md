@@ -571,3 +571,17 @@ Found and fixed:
   with the reason, by the developer's decision (they affect the owner's whole domain).
 - Running ruff's fixes with `--select` made `RUF100` drop `# noqa` comments for rules outside the
   selection; the six files were restored from git before anything else changed.
+
+OOP review and improvements (Step 3.14), run on 2026-11-01 by Claude in the dev image against
+the Compose `db` service, as above. `docs/design-patterns.md` (on the docs site) describes the
+patterns used, what was kept and why, and these three changes.
+
+| Check | Result |
+|---|---|
+| `sh scripts/check.sh` | Pass: ruff, format, mypy (132 files, no issues), migrations, pip-audit, pytest 823 passed (17 new: `test_admin_read_only`, `test_transitions`, two gateway factory tests) |
+| `zensical build --strict --clean` | Pass |
+| Planted mistakes | `PaymentAdmin` back on `admin.ModelAdmin` fails `test_admin_read_only`; a shipment table without `CANCELLED` stops the import with `ValueError: No transitions listed for: cancelled` |
+
+Changes (no behaviour change): shared read-only admin classes in `apps/common/admin.py` used by
+six admins; `TransitionTable` in `apps/common/transitions.py` for orders and shipping;
+`gateway_class()` in the payment factory and a `TestModeGateway` base for the test gateways.

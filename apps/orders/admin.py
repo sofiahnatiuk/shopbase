@@ -8,6 +8,11 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
 
+from apps.common.admin import (
+    ReadOnlyModelAdmin,
+    ReadOnlyStackedInline,
+    ReadOnlyTabularInline,
+)
 from apps.payments.models import Payment
 from apps.shipping.exceptions import InvalidShipmentTransition
 from apps.shipping.models import Shipment
@@ -61,36 +66,25 @@ class CouponAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at",)
 
 
-class ReadOnlyInline(admin.TabularInline):
-    extra = 0
-    can_delete = False
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-
-class OrderItemInline(ReadOnlyInline):
+class OrderItemInline(ReadOnlyTabularInline):
     model = OrderItem
     fields = ("product_name", "sku", "unit_price", "quantity", "line_total")
     readonly_fields = fields
 
 
-class OrderStatusHistoryInline(ReadOnlyInline):
+class OrderStatusHistoryInline(ReadOnlyTabularInline):
     model = OrderStatusHistory
     fields = ("created_at", "from_status", "to_status", "reason", "actor")
     readonly_fields = fields
 
 
-class PaymentInline(ReadOnlyInline):
+class PaymentInline(ReadOnlyTabularInline):
     model = Payment
     fields = ("created_at", "status", "amount", "gateway", "failure_code", "provider_reference")
     readonly_fields = fields
 
 
-class ShipmentInline(admin.StackedInline):
+class ShipmentInline(ReadOnlyStackedInline):
     model = Shipment
     fields = (
         "status",
@@ -106,13 +100,6 @@ class ShipmentInline(admin.StackedInline):
         "delivered_at",
     )
     readonly_fields = fields
-    can_delete = False
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
 
 
 class ShipmentStatusFilter(admin.ChoicesFieldListFilter):
@@ -124,7 +111,7 @@ class ShipmentStatusFilter(admin.ChoicesFieldListFilter):
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(ReadOnlyModelAdmin):
     """Orders are never edited field by field. Staff act on them through buttons on the order
     page and bulk actions on the list, each calling an orders service (D10). Who may do what
     is controlled by two permissions: ``fulfil_order`` and ``cancel_paid_order``."""
@@ -145,15 +132,6 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description=_("shipment"), ordering="shipment__status")
     def shipment_status(self, order):
         return order.shipment.get_status_display()
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
     # Used by @admin.action(permissions=[...]) below.
     def has_fulfil_permission(self, request):

@@ -60,6 +60,7 @@ plugins:
 nav:
   - Home: index.md
   - Architecture: architecture.md
+  - Design patterns: design-patterns.md
   - Storefront layout: layout.md
   - Evaluation checklist: evaluation-checklist.md
   - API reference:

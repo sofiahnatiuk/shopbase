@@ -22,6 +22,10 @@ Shared building blocks: money, time, middleware, logging, encrypted fields and t
 
 ::: apps.common.fields
 
+## `apps.common.transitions`
+
+::: apps.common.transitions
+
 ## `apps.common.exceptions`
 
 ::: apps.common.exceptions
